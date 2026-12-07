@@ -27,4 +27,10 @@ public class GdsEnumHintImpl extends ASTWrapperPsiElement implements GdsEnumHint
     else super.accept(visitor);
   }
 
+  @Override
+  @NotNull
+  public List<GdsMacroInvocation> getMacroInvocationList() {
+    return PsiTreeUtil.getChildrenOfTypeAsList(this, GdsMacroInvocation.class);
+  }
+
 }

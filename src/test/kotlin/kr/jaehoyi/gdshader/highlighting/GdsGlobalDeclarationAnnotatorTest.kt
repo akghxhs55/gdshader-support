@@ -145,6 +145,31 @@ class GdsGlobalDeclarationAnnotatorTest : BasePlatformTestCase() {
         )
     }
 
+    fun `test macros in uniform hints`() {
+        doHighlightTest(
+            """
+            shader_type canvas_item;
+            #define HINT_ENUM hint_enum("hint_enum1", "hint_enum2")
+            #define HINT_ENUM_STRINGS "hint_string1", "hint_string2"
+            #define NESTED_ENUM hint_enum(HINT_ENUM_STRINGS, "c")
+            #define RANGE(lo, hi) hint_range(lo, hi)
+            #define SAMPLER_HINTS source_color, filter_linear
+            #define NOT_A_HINT 1.0
+            uniform int uniform_enum : HINT_ENUM = 0;
+            uniform int uniform_enum_strings : hint_enum(HINT_ENUM_STRINGS) = 0;
+            uniform int nested : NESTED_ENUM;
+            uniform float ranged : RANGE(0.0, 1.0);
+            uniform sampler2D tex : SAMPLER_HINTS, repeat_enable;
+            uniform float wrong_type : <error descr="Enum hint is for 'int' only.">HINT_ENUM</error>;
+            uniform sampler2D duplicated : SAMPLER_HINTS, <error descr="Duplicated filter mode: 'filter_linear'.">filter_linear</error>;
+            uniform float invalid : <error descr="Macro 'NOT_A_HINT' does not expand to valid hints.">NOT_A_HINT</error>;
+            uniform int invalid_enum : hint_enum(<error descr="Macro 'HINT_ENUM' does not expand to valid string constants.">HINT_ENUM</error>);
+            uniform float not_macro : <error descr="Expected a hint, got 'ranged'.">ranged</error>;
+            uniform float unresolved : <error descr="Unresolved reference 'UNKNOWN'">UNKNOWN</error>;
+            """,
+        )
+    }
+
     private fun doHighlightTest(code: String) {
         myFixture.configureByText("test_shader.gdshader", code.trimIndent())
         myFixture.checkHighlighting(false, false, true)

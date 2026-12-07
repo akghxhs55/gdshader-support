@@ -12,6 +12,7 @@ import kr.jaehoyi.gdshader.psi.GdsElementFactory
 import kr.jaehoyi.gdshader.psi.GdsTypes
 import kr.jaehoyi.gdshader.psi.GdsUniformDeclaration
 import kr.jaehoyi.gdshader.psi.GdsVariableNameDecl
+import kr.jaehoyi.gdshader.resolve.GdsMacroExpansion
 import java.awt.Color
 
 class GdsUniformColorProvider :
@@ -26,7 +27,11 @@ class GdsUniformColorProvider :
 
         val uniformDeclaration = variableNameDecl.parent as? GdsUniformDeclaration ?: return null
 
-        val hints = uniformDeclaration.hintSection?.hintList?.hintList ?: return null
+        val hints =
+            uniformDeclaration.hintSection
+                ?.hintList
+                ?.hintList
+                ?.flatMap { GdsMacroExpansion.expandHints(it) } ?: return null
 
         if (hints.none { it.text == "source_color" }) {
             return null

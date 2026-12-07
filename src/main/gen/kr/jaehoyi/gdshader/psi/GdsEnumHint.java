@@ -7,4 +7,7 @@ import com.intellij.psi.PsiElement;
 
 public interface GdsEnumHint extends PsiElement {
 
+  @NotNull
+  List<GdsMacroInvocation> getMacroInvocationList();
+
 }

@@ -14,6 +14,9 @@ public interface GdsHint extends PsiElement {
   GdsInstanceIndexHint getInstanceIndexHint();
 
   @Nullable
+  GdsMacroInvocation getMacroInvocation();
+
+  @Nullable
   GdsRangeHint getRangeHint();
 
   @Nullable

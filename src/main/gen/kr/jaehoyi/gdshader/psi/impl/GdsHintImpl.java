@@ -41,6 +41,12 @@ public class GdsHintImpl extends ASTWrapperPsiElement implements GdsHint {
 
   @Override
   @Nullable
+  public GdsMacroInvocation getMacroInvocation() {
+    return findChildByClass(GdsMacroInvocation.class);
+  }
+
+  @Override
+  @Nullable
   public GdsRangeHint getRangeHint() {
     return findChildByClass(GdsRangeHint.class);
   }

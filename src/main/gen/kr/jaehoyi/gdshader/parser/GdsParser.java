@@ -586,21 +586,22 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // HINT_ENUM PARENTHESIS_OPEN STRING_CONSTANT (COMMA STRING_CONSTANT)* PARENTHESIS_CLOSE
+  // HINT_ENUM PARENTHESIS_OPEN enum_hint_value (COMMA enum_hint_value)* PARENTHESIS_CLOSE
   public static boolean enum_hint(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "enum_hint")) return false;
     if (!nextTokenIs(b, HINT_ENUM)) return false;
     boolean r, p;
     Marker m = enter_section_(b, l, _NONE_, ENUM_HINT, null);
-    r = consumeTokens(b, 1, HINT_ENUM, PARENTHESIS_OPEN, STRING_CONSTANT);
+    r = consumeTokens(b, 1, HINT_ENUM, PARENTHESIS_OPEN);
     p = r; // pin = 1
-    r = r && report_error_(b, enum_hint_3(b, l + 1));
+    r = r && report_error_(b, enum_hint_value(b, l + 1));
+    r = p && report_error_(b, enum_hint_3(b, l + 1)) && r;
     r = p && consumeToken(b, PARENTHESIS_CLOSE) && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
 
-  // (COMMA STRING_CONSTANT)*
+  // (COMMA enum_hint_value)*
   private static boolean enum_hint_3(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "enum_hint_3")) return false;
     while (true) {
@@ -611,15 +612,26 @@ public class GdsParser implements PsiParser, LightPsiParser {
     return true;
   }
 
-  // COMMA STRING_CONSTANT
+  // COMMA enum_hint_value
   private static boolean enum_hint_3_0(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "enum_hint_3_0")) return false;
     boolean r, p;
     Marker m = enter_section_(b, l, _NONE_);
-    r = consumeTokens(b, 1, COMMA, STRING_CONSTANT);
+    r = consumeToken(b, COMMA);
     p = r; // pin = 1
+    r = r && enum_hint_value(b, l + 1);
     exit_section_(b, l, m, r, p, null);
     return r || p;
+  }
+
+  /* ********************************************************** */
+  // STRING_CONSTANT | macro_invocation
+  static boolean enum_hint_value(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "enum_hint_value")) return false;
+    boolean r;
+    r = consumeToken(b, STRING_CONSTANT);
+    if (!r) r = macro_invocation(b, l + 1);
+    return r;
   }
 
   /* ********************************************************** */
@@ -972,6 +984,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   // 	   | range_hint
   // 	   | enum_hint
   // 	   | instance_index_hint
+  // 	   | macro_invocation
   public static boolean hint(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "hint")) return false;
     boolean r;
@@ -980,6 +993,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
     if (!r) r = range_hint(b, l + 1);
     if (!r) r = enum_hint(b, l + 1);
     if (!r) r = instance_index_hint(b, l + 1);
+    if (!r) r = macro_invocation(b, l + 1);
     exit_section_(b, l, m, r, false, null);
     return r;
   }
@@ -1525,6 +1539,18 @@ public class GdsParser implements PsiParser, LightPsiParser {
     r = consumeToken(b, OP_OR);
     r = r && logic_and_expr(b, l + 1);
     exit_section_(b, m, null, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // function_call | variable_name_ref
+  public static boolean macro_invocation(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "macro_invocation")) return false;
+    boolean r;
+    Marker m = enter_section_(b, l, _NONE_, MACRO_INVOCATION, "<macro invocation>");
+    r = function_call(b, l + 1);
+    if (!r) r = variable_name_ref(b, l + 1);
+    exit_section_(b, l, m, r, false, null);
     return r;
   }
 

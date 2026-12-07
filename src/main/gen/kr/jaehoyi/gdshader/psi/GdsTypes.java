@@ -56,6 +56,7 @@ public interface GdsTypes {
   IElementType LOCAL_VARIABLE_DECLARATOR_LIST = new GdsElementType("LOCAL_VARIABLE_DECLARATOR_LIST");
   IElementType LOGIC_AND_EXPR = new GdsElementType("LOGIC_AND_EXPR");
   IElementType LOGIC_OR_EXPR = new GdsElementType("LOGIC_OR_EXPR");
+  IElementType MACRO_INVOCATION = new GdsElementType("MACRO_INVOCATION");
   IElementType MULTIPLICATIVE_EXPR = new GdsElementType("MULTIPLICATIVE_EXPR");
   IElementType PARAMETER = new GdsElementType("PARAMETER");
   IElementType PARAMETER_LIST = new GdsElementType("PARAMETER_LIST");
@@ -414,6 +415,9 @@ public interface GdsTypes {
       }
       else if (type == LOGIC_OR_EXPR) {
         return new GdsLogicOrExprImpl(node);
+      }
+      else if (type == MACRO_INVOCATION) {
+        return new GdsMacroInvocationImpl(node);
       }
       else if (type == MULTIPLICATIVE_EXPR) {
         return new GdsMultiplicativeExprImpl(node);

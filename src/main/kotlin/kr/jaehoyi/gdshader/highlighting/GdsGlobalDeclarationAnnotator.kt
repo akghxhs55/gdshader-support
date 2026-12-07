@@ -13,7 +13,9 @@ import kr.jaehoyi.gdshader.model.Builtins
 import kr.jaehoyi.gdshader.model.MatrixType
 import kr.jaehoyi.gdshader.model.SamplerType
 import kr.jaehoyi.gdshader.model.ShaderType
+import kr.jaehoyi.gdshader.psi.GdsEnumHint
 import kr.jaehoyi.gdshader.psi.GdsHint
+import kr.jaehoyi.gdshader.psi.GdsMacroInvocation
 import kr.jaehoyi.gdshader.psi.GdsRenderModeName
 import kr.jaehoyi.gdshader.psi.GdsShaderTypeDeclaration
 import kr.jaehoyi.gdshader.psi.GdsShaderTypeName
@@ -21,8 +23,10 @@ import kr.jaehoyi.gdshader.psi.GdsStencilModeName
 import kr.jaehoyi.gdshader.psi.GdsTypes
 import kr.jaehoyi.gdshader.psi.GdsUniformDeclaration
 import kr.jaehoyi.gdshader.psi.GdsUniformGroupDeclaration
+import kr.jaehoyi.gdshader.psi.impl.GdsMacroElement
 import kr.jaehoyi.gdshader.psi.impl.GdsPsiImplUtil
 import kr.jaehoyi.gdshader.resolve.GdsConditionalDirectives
+import kr.jaehoyi.gdshader.resolve.GdsMacroExpansion
 
 class GdsGlobalDeclarationAnnotator :
     Annotator,
@@ -43,7 +47,27 @@ class GdsGlobalDeclarationAnnotator :
                 checkUniformQualifier(element, holder)
                 checkHints(element, holder)
             }
+            is GdsMacroInvocation -> checkMacroInvocation(element, holder)
         }
+    }
+
+    // The parser accepts any identifier where a macro may stand in for list items.
+    private fun checkMacroInvocation(
+        element: GdsMacroInvocation,
+        holder: AnnotationHolder,
+    ) {
+        val (item, items) = if (element.parent is GdsEnumHint) "a string constant" to "string constants" else "a hint" to "hints"
+        val nameRef = element.variableNameRef ?: element.functionCall?.functionNameRef
+        val resolved = nameRef?.reference?.resolve()
+        val message =
+            when {
+                resolved is GdsMacroElement ->
+                    if (GdsMacroExpansion.expandListItems(element) == null) "Macro '${nameRef.text}' does not expand to valid $items." else null
+                // GdsUnresolvedReferenceAnnotator reports it.
+                resolved == null && nameRef != null -> null
+                else -> "Expected $item, got '${element.text}'."
+            } ?: return
+        error(holder, element, message)
     }
 
     private fun checkShaderType(
@@ -180,7 +204,12 @@ class GdsGlobalDeclarationAnnotator :
         element: GdsUniformDeclaration,
         holder: AnnotationHolder,
     ) {
-        val hints = element.hintSection?.hintList?.hintList ?: return
+        // A hint written as a macro is checked as the hints it expands to, reported at the macro.
+        val hints =
+            element.hintSection
+                ?.hintList
+                ?.hintList
+                ?.flatMap { hint -> GdsMacroExpansion.expandHints(hint).map { hint to it } } ?: return
         val type = Builtins.getType(element.type?.text ?: return) ?: return
         val isSampler = type is SamplerType
         val isArray = element.arraySizeList.isNotEmpty()
@@ -192,7 +221,7 @@ class GdsGlobalDeclarationAnnotator :
         var sourceColorOnSampler = false
         var instanceIndex = false
 
-        for (current in hints) {
+        for ((written, current) in hints) {
             val name = hintName(current)
             val message =
                 when {
@@ -228,7 +257,7 @@ class GdsGlobalDeclarationAnnotator :
                     else -> null
                 }
             if (message != null) {
-                error(holder, current, message)
+                error(holder, written, message)
                 return
             }
         }
@@ -249,6 +278,7 @@ class GdsGlobalDeclarationAnnotator :
         element.hintSection
             ?.hintList
             ?.hintList
+            ?.flatMap { GdsMacroExpansion.expandHints(it) }
             ?.any { it.instanceIndexHint != null } == true
 
     private fun tooManyInstanceUniforms(element: GdsUniformDeclaration): Boolean {

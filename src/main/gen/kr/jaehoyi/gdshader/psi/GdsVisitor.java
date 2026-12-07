@@ -201,6 +201,10 @@ public class GdsVisitor extends PsiElementVisitor {
     visitPsiElement(o);
   }
 
+  public void visitMacroInvocation(@NotNull GdsMacroInvocation o) {
+    visitPsiElement(o);
+  }
+
   public void visitMultiplicativeExpr(@NotNull GdsMultiplicativeExpr o) {
     visitPsiElement(o);
   }
