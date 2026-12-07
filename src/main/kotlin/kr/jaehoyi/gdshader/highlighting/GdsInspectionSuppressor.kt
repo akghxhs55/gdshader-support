@@ -13,6 +13,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiComment
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiWhiteSpace
 import com.intellij.psi.util.PsiTreeUtil
@@ -20,9 +21,12 @@ import com.intellij.psi.util.elementType
 import com.intellij.psi.util.parentOfType
 import com.intellij.psi.util.parentOfTypes
 import kr.jaehoyi.gdshader.GdsBundle
+import kr.jaehoyi.gdshader.psi.GdsBlockBody
+import kr.jaehoyi.gdshader.psi.GdsCaseBody
 import kr.jaehoyi.gdshader.psi.GdsItem
 import kr.jaehoyi.gdshader.psi.GdsParameter
 import kr.jaehoyi.gdshader.psi.GdsStatement
+import kr.jaehoyi.gdshader.psi.GdsSwitchBody
 import kr.jaehoyi.gdshader.psi.GdsTypes
 import java.util.regex.Pattern
 
@@ -52,6 +56,7 @@ enum class GdsSuppressionScope(
     STATEMENT("inspection.suppress.for.statement"),
     FUNCTION("inspection.suppress.for.function"),
     DECLARATION("inspection.suppress.for.declaration"),
+    FILE("inspection.suppress.for.file"),
     ;
 
     val text: String get() = GdsBundle.message(messageKey)
@@ -103,10 +108,13 @@ object GdsSuppression {
     private val PATTERN = Pattern.compile("//" + SuppressionUtil.COMMON_SUPPRESS_REGEXP + ".*")
 
     // A comment above a container also covers everything nested in it; a trailing comment covers only the innermost one.
+    // Comments before the first code in a file cover the whole file.
     fun isSuppressed(
         element: PsiElement,
         toolId: String,
     ): Boolean {
+        if (headerComments(element.containingFile).any { mentions(it, toolId) }) return true
+        if (element is PsiErrorElement && isSuppressedOnLines(element, toolId)) return true
         val innermost = findContainer(element) ?: return false
         if (findTrailingComment(innermost)?.let { mentions(it, toolId) } == true) return true
         return generateSequence(innermost) { findContainer(it.parent) }
@@ -115,15 +123,31 @@ object GdsSuppression {
 
     fun scopes(element: PsiElement): List<GdsSuppressionScope> = GdsSuppressionScope.entries.filter { findContainer(element, it) != null }
 
+    fun fixes(
+        element: PsiElement,
+        toolId: String,
+    ): List<GdsSuppressAnnotationFix> =
+        GdsSuppressionScope.entries.mapNotNull { scope ->
+            findContainer(element, scope)?.let { GdsSuppressAnnotationFix(it, toolId, scope) }
+        }
+
     // A line comment cannot be put before a parameter without breaking the signature across lines, so parameters have no scope of their own.
     fun findContainer(
         element: PsiElement,
         scope: GdsSuppressionScope,
     ): PsiElement? =
         when (scope) {
-            GdsSuppressionScope.STATEMENT -> findContainer(element) as? GdsStatement
+            GdsSuppressionScope.STATEMENT ->
+                findContainer(element) as? GdsStatement
+                    ?: orphanErrorLine(element) {
+                        val nearest = it.parentOfTypes(GdsStatement::class, GdsBlockBody::class, GdsCaseBody::class, GdsSwitchBody::class)
+                        nearest != null && nearest !is GdsStatement
+                    }
             GdsSuppressionScope.FUNCTION -> element.parentOfType<GdsItem>(withSelf = true)?.takeIf { it.topLevelDeclaration.functionDeclaration != null }
-            GdsSuppressionScope.DECLARATION -> element.parentOfType<GdsItem>(withSelf = true)?.takeIf { it.topLevelDeclaration.functionDeclaration == null }
+            GdsSuppressionScope.DECLARATION ->
+                element.parentOfType<GdsItem>(withSelf = true)?.takeIf { it.topLevelDeclaration.functionDeclaration == null }
+                    ?: orphanErrorLine(element) { it.parentOfType<GdsItem>() == null }
+            GdsSuppressionScope.FILE -> element.containingFile
         }
 
     fun insertComment(
@@ -134,6 +158,17 @@ object GdsSuppression {
         val document = container.containingFile.viewProvider.document ?: return
         val manager = PsiDocumentManager.getInstance(project)
         manager.doPostponedOperationsAndUnblockDocument(document)
+
+        if (container is PsiFile) {
+            val existing = headerComments(container).firstNotNullOfOrNull { comment -> suppressedIdsEnd(comment, toolId)?.let { comment.textRange.startOffset + it } }
+            if (existing != null) {
+                document.insertString(existing, ",$toolId")
+            } else {
+                document.insertString(0, "// ${SuppressionUtilCore.SUPPRESS_INSPECTIONS_TAG_NAME} $toolId\n")
+            }
+            manager.commitDocument(document)
+            return
+        }
 
         // Inserting through PSI would reformat the new line with the code style indentation.
         val above = findCommentAbove(container)
@@ -156,6 +191,39 @@ object GdsSuppression {
         }
         manager.commitDocument(document)
     }
+
+    // Tokens skipped by parser recovery belong to no statement or declaration, so the line they start on stands in for one.
+    private fun orphanErrorLine(
+        element: PsiElement,
+        isOrphan: (PsiErrorElement) -> Boolean,
+    ): PsiElement? = (element as? PsiErrorElement)?.takeIf(isOrphan)?.let(::lineStartLeaf)
+
+    // A macro can break the syntax so badly that no container survives, so syntax errors also honor comments around their lines.
+    private fun isSuppressedOnLines(
+        error: PsiErrorElement,
+        toolId: String,
+    ): Boolean {
+        val above = lineStartLeaf(error)?.let(::findCommentAbove)
+        val trailing = lineEndLeaf(error)?.let(::findTrailingComment)
+        return listOfNotNull(above, trailing).any { mentions(it, toolId) }
+    }
+
+    private fun lineStartLeaf(element: PsiElement): PsiElement? = lineCodeLeaves(PsiTreeUtil.firstChild(element)) { PsiTreeUtil.prevLeaf(it) }.lastOrNull()
+
+    private fun lineEndLeaf(element: PsiElement): PsiElement? = lineCodeLeaves(PsiTreeUtil.lastChild(element)) { PsiTreeUtil.nextLeaf(it) }.lastOrNull()
+
+    private fun lineCodeLeaves(
+        start: PsiElement,
+        next: (PsiElement) -> PsiElement?,
+    ): Sequence<PsiElement> =
+        generateSequence(start, next)
+            .takeWhile { !(it is PsiWhiteSpace && it.textContains('\n')) }
+            .filter { it !is PsiWhiteSpace && it !is PsiComment }
+
+    private fun headerComments(file: PsiFile): Sequence<PsiElement> =
+        generateSequence(PsiTreeUtil.firstChild(file)) { PsiTreeUtil.nextLeaf(it) }
+            .takeWhile { it is PsiWhiteSpace || it is PsiComment }
+            .filter { it.elementType == GdsTypes.LINE_COMMENT }
 
     private fun findContainer(element: PsiElement?): PsiElement? = element?.parentOfTypes(GdsParameter::class, GdsStatement::class, GdsItem::class, withSelf = true)
 

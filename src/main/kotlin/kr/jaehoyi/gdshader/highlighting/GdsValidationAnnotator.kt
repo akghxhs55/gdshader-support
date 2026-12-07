@@ -31,10 +31,7 @@ abstract class GdsValidationAnnotator(
     ) {
         if (GdsSuppression.isSuppressed(target, toolId)) return
         val builder = newAnnotation(severity, message).range(range)
-        for (scope in GdsSuppression.scopes(target)) {
-            val container = GdsSuppression.findContainer(target, scope) ?: continue
-            builder.withFix(GdsSuppressAnnotationFix(container, toolId, scope))
-        }
+        GdsSuppression.fixes(target, toolId).forEach(builder::withFix)
         builder.create()
     }
 }

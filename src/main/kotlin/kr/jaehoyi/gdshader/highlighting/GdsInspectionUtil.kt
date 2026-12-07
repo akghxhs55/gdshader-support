@@ -13,6 +13,9 @@ object GdsInspectionUtil {
     const val UNRESOLVED_REFERENCE = "GdsUnresolvedReference"
     const val UNUSED_SYMBOL = "GdsUnusedSymbol"
 
+    // Not a registered inspection, so it can only be suppressed by comments.
+    const val SYNTAX_ERROR = "GdsSyntaxError"
+
     fun isEnabled(
         element: PsiElement,
         shortName: String,

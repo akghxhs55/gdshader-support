@@ -186,6 +186,8 @@
             implementationClass="kr.jaehoyi.gdshader.highlighting.GdsInspectionSuppressor" />
         <daemon.changeLocalityDetector
             implementation="kr.jaehoyi.gdshader.highlighting.GdsSuppressionChangeLocalityDetector" />
+        <highlightErrorFilter implementation="kr.jaehoyi.gdshader.highlighting.GdsSyntaxErrorFilter" />
+        <errorQuickFixProvider implementation="kr.jaehoyi.gdshader.highlighting.GdsSyntaxErrorQuickFixProvider" />
 
         <!-- Spell Checking -->
         <spellchecker.support
