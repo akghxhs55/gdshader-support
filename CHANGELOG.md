@@ -15,6 +15,7 @@ All notable changes to this project will be documented in this file.
 - Added macro definition tooltip
 - Fixed trailing comma validation
 - Added macro supports in uniform hints (#24)
+- Added suppression comments for all inspections (#24)
 
 ## 1.3.0 (2026-11-27)
 

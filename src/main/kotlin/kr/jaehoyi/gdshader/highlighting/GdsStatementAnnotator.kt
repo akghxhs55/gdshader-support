@@ -1,9 +1,6 @@
 package kr.jaehoyi.gdshader.highlighting
 
 import com.intellij.lang.annotation.AnnotationHolder
-import com.intellij.lang.annotation.Annotator
-import com.intellij.lang.annotation.HighlightSeverity
-import com.intellij.openapi.project.DumbAware
 import com.intellij.psi.PsiComment
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiWhiteSpace
@@ -36,15 +33,11 @@ import kr.jaehoyi.gdshader.psi.impl.GdsBuiltinDefine
 import kr.jaehoyi.gdshader.psi.impl.GdsMacroElement
 import kr.jaehoyi.gdshader.psi.impl.GdsPsiImplUtil
 
-class GdsStatementAnnotator :
-    Annotator,
-    DumbAware {
-    override fun annotate(
+class GdsStatementAnnotator : GdsValidationAnnotator(GdsInspectionUtil.STATEMENT_VALIDATION) {
+    override fun validate(
         element: PsiElement,
         holder: AnnotationHolder,
     ) {
-        if (!GdsInspectionUtil.isEnabled(element, GdsInspectionUtil.STATEMENT_VALIDATION)) return
-
         when (element) {
             is GdsSimpleStatement -> checkBreakContinueStatement(element, holder)
             is GdsReturnStatement -> checkReturnStatement(element, holder)
@@ -69,10 +62,7 @@ class GdsStatementAnnotator :
                     element.parentOfType<GdsDoWhileStatement>() != null
             val inSwitch = element.parentOfType<GdsSwitchStatement>() != null
             if (!inLoop && !inSwitch) {
-                holder
-                    .newAnnotation(HighlightSeverity.ERROR, "'break' is not allowed outside of a loop or 'switch' statement")
-                    .range(element)
-                    .create()
+                holder.report(element, "'break' is not allowed outside of a loop or 'switch' statement")
             }
         } else if (type == GdsTypes.CF_CONTINUE) {
             val inLoop =
@@ -80,10 +70,7 @@ class GdsStatementAnnotator :
                     element.parentOfType<GdsWhileStatement>() != null ||
                     element.parentOfType<GdsDoWhileStatement>() != null
             if (!inLoop) {
-                holder
-                    .newAnnotation(HighlightSeverity.ERROR, "'continue' is not allowed outside of a loop")
-                    .range(element)
-                    .create()
+                holder.report(element, "'continue' is not allowed outside of a loop")
             }
         }
     }
@@ -95,10 +82,7 @@ class GdsStatementAnnotator :
         val functionDecl = element.parentOfType<GdsFunctionDeclaration>() ?: return
         val functionName = functionDecl.functionNameDecl.name
         if (Builtins.isProcessingFunction(functionName, GdsPsiImplUtil.getShaderType(element))) {
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "Using 'return' in the '$functionName' processor function is incorrect.")
-                .range(element)
-                .create()
+            holder.report(element, "Using 'return' in the '$functionName' processor function is incorrect.")
             return
         }
         val returnType = GdsDataTypeFactory.createFromFunctionDeclaration(functionDecl)
@@ -106,24 +90,13 @@ class GdsStatementAnnotator :
         val hasExpression = element.expression != null
 
         if (returnType is VoidType && hasExpression) {
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "'void' function cannot return a value")
-                .range(element)
-                .create()
+            holder.report(element, "'void' function cannot return a value")
         } else if (returnType != null && returnType !is VoidType && !hasExpression) {
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "Expected return with an expression of type '${returnType.name}'")
-                .range(element)
-                .create()
+            holder.report(element, "Expected return with an expression of type '${returnType.name}'")
         } else if (returnType != null && returnType !is VoidType && hasExpression) {
             val exprType = GdsExpressionTypeInference.inferType(element.expression ?: return) ?: return
             if (returnType.name != exprType.name) {
-                holder
-                    .newAnnotation(
-                        HighlightSeverity.ERROR,
-                        "Expected return with an expression of type '${returnType.name}'",
-                    ).range(element)
-                    .create()
+                holder.report(element, "Expected return with an expression of type '${returnType.name}'")
             }
         }
     }
@@ -140,10 +113,7 @@ class GdsStatementAnnotator :
         if (PsiTreeUtil.findChildOfType(block, GdsReturnStatement::class.java) != null) return
         if (PsiTreeUtil.hasErrorElements(block)) return
 
-        holder
-            .newAnnotation(HighlightSeverity.ERROR, "Expected at least one 'return' statement in a non-void function.")
-            .range(closingBrace)
-            .create()
+        holder.report(closingBrace, "Expected at least one 'return' statement in a non-void function.")
     }
 
     private fun checkSwitchStatement(
@@ -171,10 +141,7 @@ class GdsStatementAnnotator :
             val keyword = clause.firstChild ?: continue
             if (keyword.node.elementType == GdsTypes.CF_DEFAULT) {
                 if (hasDefault) {
-                    holder
-                        .newAnnotation(HighlightSeverity.ERROR, "Default case must be defined only once.")
-                        .range(keyword)
-                        .create()
+                    holder.report(keyword, "Default case must be defined only once.")
                 }
                 hasDefault = true
                 continue
@@ -183,10 +150,7 @@ class GdsStatementAnnotator :
             val label = clause.expression ?: continue
             val value = checkCaseLabel(label, expectedType, holder) ?: continue
             if (!labels.add(value)) {
-                holder
-                    .newAnnotation(HighlightSeverity.ERROR, "Duplicated case label: $value.")
-                    .range(label)
-                    .create()
+                holder.report(label, "Duplicated case label: $value.")
             }
         }
     }
@@ -206,17 +170,11 @@ class GdsStatementAnnotator :
 
         if (!isValidCaseLabelToken(valueToken, expectedType)) {
             val message = if (expectedType == UIntType) "Expected an unsigned integer constant." else "Expected an integer constant."
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, message)
-                .range(label)
-                .create()
+            holder.report(label, message)
             return null
         }
         tokens.getOrNull(valueIndex + 1)?.let { extra ->
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "Expected a ':'.")
-                .range(extra)
-                .create()
+            holder.report(extra, "Expected a ':'.")
             return null
         }
 
@@ -257,10 +215,7 @@ class GdsStatementAnnotator :
         val type = GdsExpressionTypeInference.inferType(expression) ?: return
 
         if (type !is IntType && type !is UIntType) {
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "Expected an integer or unsigned integer expression")
-                .range(expression)
-                .create()
+            holder.report(expression, "Expected an integer or unsigned integer expression")
         }
     }
 
@@ -279,10 +234,7 @@ class GdsStatementAnnotator :
             if (PsiTreeUtil.hasErrorElements(switchBody)) return
         }
 
-        holder
-            .newAnnotation(HighlightSeverity.ERROR, "Expected a 'case' or 'default'")
-            .range(closingBrace)
-            .create()
+        holder.report(closingBrace, "Expected a 'case' or 'default'")
     }
 
     private fun checkIfStatement(
@@ -293,10 +245,7 @@ class GdsStatementAnnotator :
         val type = GdsExpressionTypeInference.inferType(expression) ?: return
 
         if (type !is BoolType) {
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "Expected a boolean expression")
-                .range(expression)
-                .create()
+            holder.report(expression, "Expected a boolean expression")
         }
     }
 
@@ -307,10 +256,7 @@ class GdsStatementAnnotator :
         for (expression in element.forCondition?.expressionList.orEmpty()) {
             val type = GdsExpressionTypeInference.inferType(expression) ?: continue
             if (type !is BoolType) {
-                holder
-                    .newAnnotation(HighlightSeverity.ERROR, "Expected a boolean expression")
-                    .range(expression)
-                    .create()
+                holder.report(expression, "Expected a boolean expression")
             }
         }
     }

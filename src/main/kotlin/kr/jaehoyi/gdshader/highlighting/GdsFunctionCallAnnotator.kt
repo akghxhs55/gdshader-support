@@ -1,9 +1,6 @@
 package kr.jaehoyi.gdshader.highlighting
 
 import com.intellij.lang.annotation.AnnotationHolder
-import com.intellij.lang.annotation.Annotator
-import com.intellij.lang.annotation.HighlightSeverity
-import com.intellij.openapi.project.DumbAware
 import com.intellij.psi.PsiElement
 import com.intellij.psi.tree.TokenSet
 import com.intellij.psi.util.PsiTreeUtil
@@ -39,16 +36,12 @@ import kr.jaehoyi.gdshader.resolve.GdsArrayMethodResolver
 import kr.jaehoyi.gdshader.resolve.GdsOverloadResolver
 import kr.jaehoyi.gdshader.resolve.GdsResolver
 
-class GdsFunctionCallAnnotator :
-    Annotator,
-    DumbAware {
-    override fun annotate(
+class GdsFunctionCallAnnotator : GdsValidationAnnotator(GdsInspectionUtil.FUNCTION_CALL_VALIDATION) {
+    override fun validate(
         element: PsiElement,
         holder: AnnotationHolder,
     ) {
         if (element !is GdsFunctionCall) return
-        if (!GdsInspectionUtil.isEnabled(element, GdsInspectionUtil.FUNCTION_CALL_VALIDATION)) return
-
         if (GdsArrayMethodResolver.isMemberCall(element)) {
             val spec = GdsArrayMethodResolver.resolve(element) ?: return
             checkArguments(listOf(spec), getArgumentCount(element), spec.name, element, holder) { specs, types ->
@@ -80,10 +73,7 @@ class GdsFunctionCallAnnotator :
         val baseType = Builtins.getType(typeName) ?: return
         if (functionCall.arraySize != null) return
         if (baseType !is Instantiable) {
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "Type '$typeName' has no constructor")
-                .range(functionCall)
-                .create()
+            holder.report(functionCall, "Type '$typeName' has no constructor")
             return
         }
 
@@ -106,10 +96,7 @@ class GdsFunctionCallAnnotator :
         GdsDataTypeFactory.createFromStructName(nameRef, nameRef.text) ?: return
         if (isStructArrayConstructorAllowed(functionCall)) return
 
-        holder
-            .newAnnotation(HighlightSeverity.ERROR, "Struct array constructor is not allowed here")
-            .range(nameRef)
-            .create()
+        holder.report(nameRef, "Struct array constructor is not allowed here")
     }
 
     private fun isStructArrayConstructorAllowed(functionCall: GdsFunctionCall): Boolean {
@@ -161,10 +148,7 @@ class GdsFunctionCallAnnotator :
     ) {
         val nameRef = functionCall.functionNameRef ?: return
         if (callsProcessingFunction(nameRef, functionName)) {
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "Function '$functionName' can't be called from source code.")
-                .range(nameRef)
-                .create()
+            holder.report(nameRef, "Function '$functionName' can't be called from source code.")
             return
         }
         val functions = collectFunctionCandidates(functionCall, functionName) ?: return
@@ -262,12 +246,7 @@ class GdsFunctionCallAnnotator :
 
         if (countMatches.any { Builtins.isEngineFunction(it) }) {
             val argListElement = functionCall.argumentList ?: return null
-            holder
-                .newAnnotation(
-                    HighlightSeverity.ERROR,
-                    "Invalid arguments for the built-in function: '$name(${argTypes.joinToString(",") { it.name }})'",
-                ).range(argListElement)
-                .create()
+            holder.report(argListElement, "Invalid arguments for the built-in function: '$name(${argTypes.joinToString(",") { it.name }})'")
             return null
         }
 
@@ -279,12 +258,7 @@ class GdsFunctionCallAnnotator :
             if (paramType != argType) {
                 val signature = formatSignature(name, bestCandidate)
                 val argListElement = functionCall.argumentList ?: return null
-                holder
-                    .newAnnotation(
-                        HighlightSeverity.ERROR,
-                        "No matching function for '$signature' call: argument ${i + 1} should be ${paramType.name} but is ${argType.name}",
-                    ).range(argListElement)
-                    .create()
+                holder.report(argListElement, "No matching function for '$signature' call: argument ${i + 1} should be ${paramType.name} but is ${argType.name}")
                 return null
             }
         }
@@ -301,10 +275,7 @@ class GdsFunctionCallAnnotator :
             if (parameter.qualifier != ParameterQualifier.OUT && parameter.qualifier != ParameterQualifier.INOUT) return@forEachIndexed
             val argument = arguments.getOrNull(index) ?: return
             if (!isConstantArgument(argument)) return@forEachIndexed
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "A constant value cannot be passed for the '${parameter.qualifier.text}' parameter.")
-                .range(argument)
-                .create()
+            holder.report(argument, "A constant value cannot be passed for the '${parameter.qualifier.text}' parameter.")
             return
         }
     }
@@ -397,12 +368,7 @@ class GdsFunctionCallAnnotator :
         val bound = if (tooFew) "at least $minRequired" else "at most $maxTotal"
 
         val argListElement = functionCall.argumentList ?: return
-        holder
-            .newAnnotation(
-                HighlightSeverity.ERROR,
-                "Too ${if (tooFew) "few" else "many"} arguments for '$signature' call. Expected $bound but received $argCount.",
-            ).range(argListElement)
-            .create()
+        holder.report(argListElement, "Too ${if (tooFew) "few" else "many"} arguments for '$signature' call. Expected $bound but received $argCount.")
     }
 
     private fun formatSignature(

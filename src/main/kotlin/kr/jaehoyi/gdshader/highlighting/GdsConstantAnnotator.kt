@@ -1,9 +1,6 @@
 package kr.jaehoyi.gdshader.highlighting
 
 import com.intellij.lang.annotation.AnnotationHolder
-import com.intellij.lang.annotation.Annotator
-import com.intellij.lang.annotation.HighlightSeverity
-import com.intellij.openapi.project.DumbAware
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import kr.jaehoyi.gdshader.model.ArrayType
@@ -31,15 +28,11 @@ import kr.jaehoyi.gdshader.psi.impl.GdsLightVariable
 import kr.jaehoyi.gdshader.psi.impl.GdsMacroElement
 import kr.jaehoyi.gdshader.psi.isConstant
 
-class GdsConstantAnnotator :
-    Annotator,
-    DumbAware {
-    override fun annotate(
+class GdsConstantAnnotator : GdsValidationAnnotator(GdsInspectionUtil.EXPRESSION_VALIDATION) {
+    override fun validate(
         element: PsiElement,
         holder: AnnotationHolder,
     ) {
-        if (!GdsInspectionUtil.isEnabled(element, GdsInspectionUtil.EXPRESSION_VALIDATION)) return
-
         when (element.node?.elementType) {
             GdsTypes.FLOAT_CONSTANT -> if (DIGITS_WITH_FLOAT_SUFFIX.matches(element.text)) error(holder, element, "Invalid (float) numeric constant")
             GdsTypes.INT_CONSTANT, GdsTypes.UINT_CONSTANT -> checkHexConstant(element, holder)
@@ -168,10 +161,7 @@ class GdsConstantAnnotator :
         element: PsiElement,
         message: String,
     ) {
-        holder
-            .newAnnotation(HighlightSeverity.ERROR, message)
-            .range(element)
-            .create()
+        holder.report(element, message)
     }
 
     private companion object {

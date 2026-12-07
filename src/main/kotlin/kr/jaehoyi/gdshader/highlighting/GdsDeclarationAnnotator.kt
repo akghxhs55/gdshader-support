@@ -1,9 +1,6 @@
 package kr.jaehoyi.gdshader.highlighting
 
 import com.intellij.lang.annotation.AnnotationHolder
-import com.intellij.lang.annotation.Annotator
-import com.intellij.lang.annotation.HighlightSeverity
-import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiNamedElement
@@ -68,15 +65,11 @@ import kr.jaehoyi.gdshader.resolve.GdsPreprocessorDefinitions
 import kr.jaehoyi.gdshader.resolve.GdsResolver
 import kr.jaehoyi.gdshader.resolve.GdsScopeProcessor
 
-class GdsDeclarationAnnotator :
-    Annotator,
-    DumbAware {
-    override fun annotate(
+class GdsDeclarationAnnotator : GdsValidationAnnotator(GdsInspectionUtil.DECLARATION_VALIDATION) {
+    override fun validate(
         element: PsiElement,
         holder: AnnotationHolder,
     ) {
-        if (!GdsInspectionUtil.isEnabled(element, GdsInspectionUtil.DECLARATION_VALIDATION)) return
-
         checkBuiltinDefineName(element, holder)
 
         when {
@@ -162,10 +155,7 @@ class GdsDeclarationAnnotator :
             }
             element.node.elementType == GdsTypes.PP_INCLUDE_LINE -> checkIncludeLine(element, holder)
             element.node.elementType == GdsTypes.PP_UNKNOWN_LINE -> {
-                holder
-                    .newAnnotation(HighlightSeverity.ERROR, "Unknown preprocessor directive '${element.text}'")
-                    .range(element)
-                    .create()
+                holder.report(element, "Unknown preprocessor directive '${element.text}'")
             }
             element.node.elementType in GdsConditionalDirectives.DIRECTIVES -> checkDirective(element, holder)
         }
@@ -191,10 +181,7 @@ class GdsDeclarationAnnotator :
                     }
                 else -> return
             }
-        holder
-            .newAnnotation(HighlightSeverity.ERROR, message)
-            .range(element)
-            .create()
+        holder.report(element, message)
     }
 
     // === Preprocessor directives ===
@@ -221,10 +208,7 @@ class GdsDeclarationAnnotator :
                     else -> null
                 } ?: return
 
-        holder
-            .newAnnotation(HighlightSeverity.ERROR, message)
-            .range(element)
-            .create()
+        holder.report(element, message)
     }
 
     private fun errorDirectiveMessage(element: PsiElement): String =
@@ -268,10 +252,7 @@ class GdsDeclarationAnnotator :
             }
 
         if (!hasShaderType) {
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "Expected 'shader_type' before the first declaration")
-                .range(element)
-                .create()
+            holder.report(element, "Expected 'shader_type' before the first declaration")
         }
     }
 
@@ -298,10 +279,7 @@ class GdsDeclarationAnnotator :
                 else -> return
             }
         val type = GdsDataTypeFactory.createFromType(element) as? SamplerType ?: return
-        holder
-            .newAnnotation(HighlightSeverity.ERROR, message ?: "A '${type.name}' data type is not allowed here.")
-            .range(element)
-            .create()
+        holder.report(element, message ?: "A '${type.name}' data type is not allowed here.")
     }
 
     private fun checkStructType(
@@ -315,10 +293,7 @@ class GdsDeclarationAnnotator :
                 else -> return
             }
         if (GdsDataTypeFactory.createFromType(element) !is StructType) return
-        holder
-            .newAnnotation(HighlightSeverity.ERROR, message)
-            .range(element)
-            .create()
+        holder.report(element, message)
     }
 
     private fun checkVoidVariableType(
@@ -333,10 +308,7 @@ class GdsDeclarationAnnotator :
                 else -> return
             }
         if (GdsDataTypeFactory.createFromType(element) !is VoidType) return
-        holder
-            .newAnnotation(HighlightSeverity.ERROR, message)
-            .range(element)
-            .create()
+        holder.report(element, message)
     }
 
     private fun checkEmptyStruct(
@@ -346,10 +318,7 @@ class GdsDeclarationAnnotator :
         val structBlock = element.structBlock ?: return
         val members = structBlock.structMemberList?.structMemberList ?: return
         if (members.isEmpty()) {
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "Empty structs are not allowed")
-                .range(element)
-                .create()
+            holder.report(element, "Empty structs are not allowed")
         }
     }
 
@@ -361,10 +330,7 @@ class GdsDeclarationAnnotator :
     ) {
         val arraySize = element.arraySize ?: return
         if (arraySize.expression != null) return
-        holder
-            .newAnnotation(HighlightSeverity.ERROR, "Unknown array size is forbidden in that context.")
-            .range(arraySize)
-            .create()
+        holder.report(arraySize, "Unknown array size is forbidden in that context.")
     }
 
     private fun checkParameterArraySize(
@@ -372,10 +338,7 @@ class GdsDeclarationAnnotator :
         holder: AnnotationHolder,
     ) {
         val arraySize = element.arraySizeList.firstOrNull { it.expression == null } ?: return
-        holder
-            .newAnnotation(HighlightSeverity.ERROR, "Unknown array size is forbidden in that context.")
-            .range(arraySize)
-            .create()
+        holder.report(arraySize, "Unknown array size is forbidden in that context.")
     }
 
     private fun checkProcessingFunctionSignature(
@@ -386,15 +349,9 @@ class GdsDeclarationAnnotator :
         if (!Builtins.isProcessingFunction(name, GdsPsiImplUtil.getShaderType(element))) return
         val parameterList = element.parameterList
         if (parameterList != null && parameterList.parameterList.isNotEmpty()) {
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "Function '$name' expects no arguments.")
-                .range(parameterList)
-                .create()
+            holder.report(parameterList, "Function '$name' expects no arguments.")
         } else if (element.type.text != "void" || element.arraySize != null) {
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "Function '$name' must be of 'void' return type.")
-                .range(element.type)
-                .create()
+            holder.report(element.type, "Function '$name' must be of 'void' return type.")
         }
     }
 
@@ -411,10 +368,7 @@ class GdsDeclarationAnnotator :
                 hasConflictingStruct(name, nameDecl) ||
                 hasConflictingVariable(name, nameDecl)
         if (!isRedefinition) return false
-        holder
-            .newAnnotation(HighlightSeverity.ERROR, "Redefinition of '${nameDecl.name}'")
-            .range(nameDecl)
-            .create()
+        holder.report(nameDecl, "Redefinition of '${nameDecl.name}'")
         return true
     }
 
@@ -464,10 +418,7 @@ class GdsDeclarationAnnotator :
         val nameDecl = element.structNameDecl ?: return
         val name = nameDecl.name
         if (hasConflictingStruct(name, nameDecl)) {
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "Redefinition of '$name'")
-                .range(nameDecl)
-                .create()
+            holder.report(nameDecl, "Redefinition of '$name'")
         }
     }
 
@@ -495,10 +446,7 @@ class GdsDeclarationAnnotator :
                 .flatMap { it.structMemberDeclaratorList }
                 .firstOrNull { it.structMemberNameDecl.text == name && !GdsConditionalDirectives.areExclusive(it, element) } ?: return
         if (first !== element) {
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "Redefinition of '$name'")
-                .range(nameDecl)
-                .create()
+            holder.report(nameDecl, "Redefinition of '$name'")
         }
     }
 
@@ -514,10 +462,7 @@ class GdsDeclarationAnnotator :
             (checkBuiltins && isBuiltinName(name, nameDecl, includeFunctions = false)) ||
             (checkFunctions && hasConflictingCallableFunction(name, nameDecl))
         ) {
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "Redefinition of '$name'")
-                .range(nameDecl)
-                .create()
+            holder.report(nameDecl, "Redefinition of '$name'")
         }
     }
 
@@ -575,10 +520,7 @@ class GdsDeclarationAnnotator :
                 }
 
         if (hasDuplicate) {
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "Redefinition of '$name'")
-                .range(nameDecl)
-                .create()
+            holder.report(nameDecl, "Redefinition of '$name'")
         }
     }
 
@@ -612,10 +554,7 @@ class GdsDeclarationAnnotator :
     ) {
         if (arraySizes.size >= 2) {
             val second = arraySizes[1] as? PsiElement ?: return
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "Array size is already defined")
-                .range(second)
-                .create()
+            holder.report(second, "Array size is already defined")
         }
     }
 
@@ -639,10 +578,7 @@ class GdsDeclarationAnnotator :
             }
 
         if (parentArraySize != null) {
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "Array size is already defined")
-                .range(declaratorArraySize)
-                .create()
+            holder.report(declaratorArraySize, "Array size is already defined")
         }
     }
 
@@ -707,10 +643,7 @@ class GdsDeclarationAnnotator :
         from: PsiElement? = null,
     ): Boolean {
         val range = from?.let { TextRange(it.textRange.startOffset, element.textRange.endOffset) } ?: element.textRange
-        holder
-            .newAnnotation(HighlightSeverity.ERROR, message)
-            .range(range)
-            .create()
+        holder.report(element, message, range)
         return true
     }
 
@@ -754,12 +687,7 @@ class GdsDeclarationAnnotator :
         if (constructorSize != null && checkArraySizeMatch(declaredType, constructorSize, initializer, holder)) return
 
         if (!declaredType.acceptsValueOf(exprType)) {
-            holder
-                .newAnnotation(
-                    HighlightSeverity.ERROR,
-                    "Cannot assign a value of type '${exprType.name}' to type '${declaredType.name}'",
-                ).range(initializer)
-                .create()
+            holder.report(initializer, "Cannot assign a value of type '${exprType.name}' to type '${declaredType.name}'")
         }
     }
 
@@ -773,10 +701,7 @@ class GdsDeclarationAnnotator :
         for (expression in list.expressionList) {
             val type = GdsExpressionTypeInference.inferType(expression) ?: continue
             if (elementType.acceptsValueOf(type)) continue
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "Cannot assign a value of type '${type.name}' to type '${elementType.name}'")
-                .range(expression)
-                .create()
+            holder.report(expression, "Cannot assign a value of type '${type.name}' to type '${elementType.name}'")
         }
     }
 
@@ -788,10 +713,7 @@ class GdsDeclarationAnnotator :
     ): Boolean {
         val expected = (declaredType as? ArrayType)?.containerSize ?: return false
         if (expected == size) return false
-        holder
-            .newAnnotation(HighlightSeverity.ERROR, "Array size mismatch. Expected $expected elements (found $size).")
-            .range(element)
-            .create()
+        holder.report(element, "Array size mismatch. Expected $expected elements (found $size).")
         return true
     }
 
@@ -808,10 +730,7 @@ class GdsDeclarationAnnotator :
         val expr = element.expression ?: return
         // Godot rejects defaults on uniform arrays before looking at the value.
         if (element.arraySizeList.isNotEmpty()) {
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "Setting default values to uniform arrays is not supported.")
-                .range(expr)
-                .create()
+            holder.report(expr, "Setting default values to uniform arrays is not supported.")
             return
         }
         val declaredType = GdsDataTypeFactory.createFromUniformDeclaration(element) ?: return
@@ -828,10 +747,7 @@ class GdsDeclarationAnnotator :
                 }
             }
 
-        holder
-            .newAnnotation(HighlightSeverity.ERROR, message)
-            .range(expr)
-            .create()
+        holder.report(expr, message)
     }
 
     // === Include line checks ===
@@ -845,19 +761,13 @@ class GdsDeclarationAnnotator :
         val pathRange = includePath.rangeInElement.shiftRight(element.textRange.startOffset)
 
         if (!path.endsWith(".gdshaderinc")) {
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "Only '.gdshaderinc' files can be included")
-                .range(pathRange)
-                .create()
+            holder.report(element, "Only '.gdshaderinc' files can be included", pathRange)
             return
         }
 
         val resolved = GdsPathUtil.resolvePath(element.containingFile, path)
         if (resolved == null) {
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "Cannot resolve file '$path'")
-                .range(pathRange)
-                .create()
+            holder.report(element, "Cannot resolve file '$path'", pathRange)
             return
         }
 
@@ -876,10 +786,7 @@ class GdsDeclarationAnnotator :
                 .flatMap { collectTopLevelDeclarations(it) }
                 .firstOrNull { isRedefinedAt(it, element) } ?: return
 
-        holder
-            .newAnnotation(HighlightSeverity.ERROR, "Redefinition of '${redefined.name}' in included file")
-            .range(pathRange)
-            .create()
+        holder.report(element, "Redefinition of '${redefined.name}' in included file", pathRange)
     }
 
     private fun collectTopLevelDeclarations(file: GdsFile): List<PsiNamedElement> {

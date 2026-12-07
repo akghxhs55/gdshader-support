@@ -1,9 +1,6 @@
 package kr.jaehoyi.gdshader.highlighting
 
 import com.intellij.lang.annotation.AnnotationHolder
-import com.intellij.lang.annotation.Annotator
-import com.intellij.lang.annotation.HighlightSeverity
-import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.util.Key
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
@@ -43,15 +40,11 @@ import kr.jaehoyi.gdshader.resolve.GdsConditionalDirectives
 import kr.jaehoyi.gdshader.resolve.GdsOverloadResolver
 import kr.jaehoyi.gdshader.resolve.GdsResolver
 
-class GdsFunctionContextAnnotator :
-    Annotator,
-    DumbAware {
-    override fun annotate(
+class GdsFunctionContextAnnotator : GdsValidationAnnotator(GdsInspectionUtil.STATEMENT_VALIDATION) {
+    override fun validate(
         element: PsiElement,
         holder: AnnotationHolder,
     ) {
-        if (!GdsInspectionUtil.isEnabled(element, GdsInspectionUtil.STATEMENT_VALIDATION)) return
-
         when (element) {
             is GdsSimpleStatement -> if (element.firstChild?.node?.elementType == GdsTypes.CF_DISCARD) checkDiscard(element, holder)
             is GdsFunctionCall -> {
@@ -271,10 +264,7 @@ class GdsFunctionContextAnnotator :
         element: PsiElement,
         message: String,
     ) {
-        holder
-            .newAnnotation(HighlightSeverity.ERROR, message)
-            .range(element)
-            .create()
+        holder.report(element, message)
     }
 
     companion object {

@@ -1,9 +1,6 @@
 package kr.jaehoyi.gdshader.highlighting
 
 import com.intellij.lang.annotation.AnnotationHolder
-import com.intellij.lang.annotation.Annotator
-import com.intellij.lang.annotation.HighlightSeverity
-import com.intellij.openapi.project.DumbAware
 import com.intellij.psi.PsiElement
 import com.intellij.psi.tree.TokenSet
 import kr.jaehoyi.gdshader.model.*
@@ -11,15 +8,11 @@ import kr.jaehoyi.gdshader.psi.*
 import kr.jaehoyi.gdshader.psi.impl.GdsBuiltinDefine
 import kr.jaehoyi.gdshader.psi.impl.GdsLightVariable
 
-class GdsExpressionAnnotator :
-    Annotator,
-    DumbAware {
-    override fun annotate(
+class GdsExpressionAnnotator : GdsValidationAnnotator(GdsInspectionUtil.EXPRESSION_VALIDATION) {
+    override fun validate(
         element: PsiElement,
         holder: AnnotationHolder,
     ) {
-        if (!GdsInspectionUtil.isEnabled(element, GdsInspectionUtil.EXPRESSION_VALIDATION)) return
-
         when (element) {
             is GdsPostfixExpr -> checkPostfixExpr(element, holder)
             is GdsUnaryExpr -> checkUnaryExpr(element, holder)
@@ -49,10 +42,7 @@ class GdsExpressionAnnotator :
         for (expression in expressions.drop(1)) {
             val type = GdsExpressionTypeInference.inferType(expression) ?: continue
             if (type.name == elementType.name) continue
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "Invalid assignment of '${type.name}' to '${elementType.name}'.")
-                .range(expression)
-                .create()
+            holder.report(expression, "Invalid assignment of '${type.name}' to '${elementType.name}'.")
             return
         }
     }
@@ -95,12 +85,7 @@ class GdsExpressionAnnotator :
         val falseType = GdsExpressionTypeInference.inferType(expressions[1]) ?: return
 
         if (conditionType !is BoolType || trueType.name != falseType.name) {
-            holder
-                .newAnnotation(
-                    HighlightSeverity.ERROR,
-                    "Invalid argument to ternary operator: '${conditionType.name}, ${trueType.name}, ${falseType.name}'",
-                ).range(element)
-                .create()
+            holder.report(element, "Invalid argument to ternary operator: '${conditionType.name}, ${trueType.name}, ${falseType.name}'")
         }
     }
 
@@ -111,12 +96,7 @@ class GdsExpressionAnnotator :
         for (indexExpr in element.expressionList) {
             val indexType = GdsExpressionTypeInference.inferType(indexExpr) ?: continue
             if (!GdsOperatorTypeRules.isInteger(indexType)) {
-                holder
-                    .newAnnotation(
-                        HighlightSeverity.ERROR,
-                        "Only integer expressions are allowed for indexing",
-                    ).range(indexExpr)
-                    .create()
+                holder.report(indexExpr, "Only integer expressions are allowed for indexing")
             }
         }
 
@@ -128,10 +108,7 @@ class GdsExpressionAnnotator :
         }
 
         val message = accessTargetError(element) ?: return
-        holder
-            .newAnnotation(HighlightSeverity.ERROR, message)
-            .range(element)
-            .create()
+        holder.report(element, message)
     }
 
     private fun checkBinaryChain(
@@ -192,24 +169,14 @@ class GdsExpressionAnnotator :
         val operatorType = operator.node.firstChildNode.elementType
         if (operatorType == GdsTypes.OP_ASSIGN) {
             if (!lhsType.acceptsValueOf(rhsType)) {
-                holder
-                    .newAnnotation(
-                        HighlightSeverity.ERROR,
-                        "Cannot assign a value of type '${rhsType.name}' to type '${lhsType.name}'",
-                    ).range(element)
-                    .create()
+                holder.report(element, "Cannot assign a value of type '${rhsType.name}' to type '${lhsType.name}'")
             }
             return lhsType
         }
 
         val resultType = GdsOperatorTypeRules.compoundAssignmentResultType(operatorType, lhsType, rhsType)
         if (resultType == null) {
-            holder
-                .newAnnotation(
-                    HighlightSeverity.ERROR,
-                    "Invalid arguments to operator '${operator.text}': '${lhsType.name}, ${rhsType.name}'",
-                ).range(element)
-                .create()
+            holder.report(element, "Invalid arguments to operator '${operator.text}': '${lhsType.name}, ${rhsType.name}'")
         }
         return resultType ?: lhsType
     }
@@ -220,10 +187,7 @@ class GdsExpressionAnnotator :
         holder: AnnotationHolder,
     ) {
         val message = assignmentTargetError(target) ?: return
-        holder
-            .newAnnotation(HighlightSeverity.ERROR, message)
-            .range(element)
-            .create()
+        holder.report(element, message)
     }
 
     // Returns null when the target is assignable or cannot be analyzed, e.g. macros.
@@ -324,12 +288,7 @@ class GdsExpressionAnnotator :
         operandType: DataType,
         holder: AnnotationHolder,
     ) {
-        holder
-            .newAnnotation(
-                HighlightSeverity.ERROR,
-                "Invalid arguments to unary operator '$op': ${operandType.name}",
-            ).range(element)
-            .create()
+        holder.report(element, "Invalid arguments to unary operator '$op': ${operandType.name}")
     }
 
     private fun annotateInvalidOperator(
@@ -339,12 +298,7 @@ class GdsExpressionAnnotator :
         rightType: DataType,
         holder: AnnotationHolder,
     ) {
-        holder
-            .newAnnotation(
-                HighlightSeverity.ERROR,
-                "Invalid arguments to operator '$op': '${leftType.name}, ${rightType.name}'",
-            ).range(element)
-            .create()
+        holder.report(element, "Invalid arguments to operator '$op': '${leftType.name}, ${rightType.name}'")
     }
 
     companion object {

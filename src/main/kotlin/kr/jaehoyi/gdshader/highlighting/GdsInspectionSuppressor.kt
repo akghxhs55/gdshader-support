@@ -1,18 +1,23 @@
 package kr.jaehoyi.gdshader.highlighting
 
 import com.intellij.codeInsight.daemon.ChangeLocalityDetector
+import com.intellij.codeInsight.intention.LowPriorityAction
 import com.intellij.codeInspection.InspectionSuppressor
+import com.intellij.codeInspection.LocalQuickFixAndIntentionActionOnPsiElement
 import com.intellij.codeInspection.ProblemDescriptor
 import com.intellij.codeInspection.SuppressQuickFix
 import com.intellij.codeInspection.SuppressionUtil
 import com.intellij.codeInspection.SuppressionUtilCore
+import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiComment
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiWhiteSpace
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.util.elementType
+import com.intellij.psi.util.parentOfType
 import com.intellij.psi.util.parentOfTypes
 import kr.jaehoyi.gdshader.GdsBundle
 import kr.jaehoyi.gdshader.psi.GdsItem
@@ -25,20 +30,14 @@ class GdsInspectionSuppressor : InspectionSuppressor {
     override fun isSuppressedFor(
         element: PsiElement,
         toolId: String,
-    ): Boolean {
-        if (toolId != GdsInspectionUtil.UNUSED_SYMBOL) return false
-        val container = GdsSuppression.findContainer(element) ?: return false
-        return listOfNotNull(GdsSuppression.findCommentAbove(container), GdsSuppression.findTrailingComment(container))
-            .any { GdsSuppression.mentions(it, toolId) }
-    }
+    ): Boolean = toolId == GdsInspectionUtil.UNUSED_SYMBOL && GdsSuppression.isSuppressed(element, toolId)
 
     override fun getSuppressActions(
         element: PsiElement?,
         toolId: String,
     ): Array<SuppressQuickFix> {
         if (toolId != GdsInspectionUtil.UNUSED_SYMBOL || element == null) return SuppressQuickFix.EMPTY_ARRAY
-        if (!GdsSuppressByCommentFix.canSuppress(element)) return SuppressQuickFix.EMPTY_ARRAY
-        return arrayOf(GdsSuppressByCommentFix(toolId))
+        return GdsSuppression.scopes(element).map { GdsSuppressByCommentFix(toolId, it) }.toTypedArray()
     }
 }
 
@@ -47,15 +46,27 @@ class GdsSuppressionChangeLocalityDetector : ChangeLocalityDetector {
     override fun getChangeHighlightingDirtyScopeFor(changedElement: PsiElement): PsiElement? = if (changedElement.elementType == GdsTypes.LINE_COMMENT) changedElement.parent else null
 }
 
+enum class GdsSuppressionScope(
+    private val messageKey: String,
+) {
+    STATEMENT("inspection.suppress.for.statement"),
+    FUNCTION("inspection.suppress.for.function"),
+    DECLARATION("inspection.suppress.for.declaration"),
+    ;
+
+    val text: String get() = GdsBundle.message(messageKey)
+}
+
 class GdsSuppressByCommentFix(
     private val toolId: String,
+    private val scope: GdsSuppressionScope,
 ) : SuppressQuickFix {
-    override fun getFamilyName(): String = GdsBundle.message("inspection.suppress.for.declaration")
+    override fun getFamilyName(): String = scope.text
 
     override fun isAvailable(
         project: Project,
         context: PsiElement,
-    ): Boolean = canSuppress(context)
+    ): Boolean = GdsSuppression.findContainer(context, scope) != null
 
     override fun isSuppressAll(): Boolean = false
 
@@ -63,19 +74,74 @@ class GdsSuppressByCommentFix(
         project: Project,
         descriptor: ProblemDescriptor,
     ) {
-        val element = descriptor.psiElement ?: return
-        val container = GdsSuppression.findContainer(element) ?: return
-        val document = element.containingFile.viewProvider.document ?: return
+        val container = descriptor.psiElement?.let { GdsSuppression.findContainer(it, scope) } ?: return
+        GdsSuppression.insertComment(project, container, toolId)
+    }
+}
+
+// Annotations do not go through InspectionSuppressor, so their suppress actions are attached as regular fixes.
+class GdsSuppressAnnotationFix(
+    container: PsiElement,
+    private val toolId: String,
+    private val scope: GdsSuppressionScope,
+) : LocalQuickFixAndIntentionActionOnPsiElement(container),
+    LowPriorityAction {
+    override fun getFamilyName(): String = scope.text
+
+    override fun getText(): String = scope.text
+
+    override fun invoke(
+        project: Project,
+        psiFile: PsiFile,
+        editor: Editor?,
+        startElement: PsiElement,
+        endElement: PsiElement,
+    ) = GdsSuppression.insertComment(project, startElement, toolId)
+}
+
+object GdsSuppression {
+    private val PATTERN = Pattern.compile("//" + SuppressionUtil.COMMON_SUPPRESS_REGEXP + ".*")
+
+    // A comment above a container also covers everything nested in it; a trailing comment covers only the innermost one.
+    fun isSuppressed(
+        element: PsiElement,
+        toolId: String,
+    ): Boolean {
+        val innermost = findContainer(element) ?: return false
+        if (findTrailingComment(innermost)?.let { mentions(it, toolId) } == true) return true
+        return generateSequence(innermost) { findContainer(it.parent) }
+            .any { container -> findCommentAbove(container)?.let { mentions(it, toolId) } == true }
+    }
+
+    fun scopes(element: PsiElement): List<GdsSuppressionScope> = GdsSuppressionScope.entries.filter { findContainer(element, it) != null }
+
+    // A line comment cannot be put before a parameter without breaking the signature across lines, so parameters have no scope of their own.
+    fun findContainer(
+        element: PsiElement,
+        scope: GdsSuppressionScope,
+    ): PsiElement? =
+        when (scope) {
+            GdsSuppressionScope.STATEMENT -> findContainer(element) as? GdsStatement
+            GdsSuppressionScope.FUNCTION -> element.parentOfType<GdsItem>(withSelf = true)?.takeIf { it.topLevelDeclaration.functionDeclaration != null }
+            GdsSuppressionScope.DECLARATION -> element.parentOfType<GdsItem>(withSelf = true)?.takeIf { it.topLevelDeclaration.functionDeclaration == null }
+        }
+
+    fun insertComment(
+        project: Project,
+        container: PsiElement,
+        toolId: String,
+    ) {
+        val document = container.containingFile.viewProvider.document ?: return
         val manager = PsiDocumentManager.getInstance(project)
         manager.doPostponedOperationsAndUnblockDocument(document)
 
         // Inserting through PSI would reformat the new line with the code style indentation.
-        val above = GdsSuppression.findCommentAbove(container)
-        val idsEnd = above?.let { GdsSuppression.suppressedIdsEnd(it, toolId) }
+        val above = findCommentAbove(container)
+        val idsEnd = above?.let { suppressedIdsEnd(it, toolId) }
         if (above != null && idsEnd != null) {
             document.insertString(above.textRange.startOffset + idsEnd, ",$toolId")
         } else {
-            val first = GdsSuppression.firstCodeLeaf(container) ?: return
+            val first = firstCodeLeaf(container) ?: return
             val offset = first.textRange.startOffset
             val lineStart = document.getLineStartOffset(document.getLineNumber(offset))
             val indent = document.charsSequence.subSequence(lineStart, offset).takeWhile { it == ' ' || it == '\t' }
@@ -91,21 +157,9 @@ class GdsSuppressByCommentFix(
         manager.commitDocument(document)
     }
 
-    companion object {
-        // A line comment cannot be put before a parameter without breaking the signature across lines.
-        fun canSuppress(element: PsiElement): Boolean {
-            val container = GdsSuppression.findContainer(element)
-            return container != null && container !is GdsParameter
-        }
-    }
-}
+    private fun findContainer(element: PsiElement?): PsiElement? = element?.parentOfTypes(GdsParameter::class, GdsStatement::class, GdsItem::class, withSelf = true)
 
-private object GdsSuppression {
-    private val PATTERN = Pattern.compile("//" + SuppressionUtil.COMMON_SUPPRESS_REGEXP + ".*")
-
-    fun findContainer(element: PsiElement): PsiElement? = element.parentOfTypes(GdsParameter::class, GdsStatement::class, GdsItem::class, withSelf = true)
-
-    fun firstCodeLeaf(container: PsiElement): PsiElement? =
+    private fun firstCodeLeaf(container: PsiElement): PsiElement? =
         generateSequence(PsiTreeUtil.firstChild(container)) { PsiTreeUtil.nextLeaf(it) }
             .takeWhile { PsiTreeUtil.isAncestor(container, it, false) }
             .firstOrNull { it !is PsiWhiteSpace && it !is PsiComment }
@@ -115,7 +169,7 @@ private object GdsSuppression {
             .takeWhile { PsiTreeUtil.isAncestor(container, it, false) }
             .firstOrNull { it !is PsiWhiteSpace && it !is PsiComment }
 
-    fun findCommentAbove(container: PsiElement): PsiElement? {
+    private fun findCommentAbove(container: PsiElement): PsiElement? {
         val first = firstCodeLeaf(container) ?: return null
         val space = PsiTreeUtil.prevLeaf(first) as? PsiWhiteSpace ?: return null
         val comment = PsiTreeUtil.prevLeaf(space) ?: return null
@@ -125,7 +179,7 @@ private object GdsSuppression {
         return comment
     }
 
-    fun findTrailingComment(container: PsiElement): PsiElement? {
+    private fun findTrailingComment(container: PsiElement): PsiElement? {
         val last = lastCodeLeaf(container) ?: return null
         var next = PsiTreeUtil.nextLeaf(last)
         if (next is PsiWhiteSpace) {
@@ -135,7 +189,7 @@ private object GdsSuppression {
         return next?.takeIf { it.elementType == GdsTypes.LINE_COMMENT }
     }
 
-    fun mentions(
+    private fun mentions(
         comment: PsiElement,
         toolId: String,
     ): Boolean {
@@ -143,7 +197,7 @@ private object GdsSuppression {
         return matcher.matches() && SuppressionUtil.isInspectionToolIdMentioned(matcher.group(1), toolId)
     }
 
-    fun suppressedIdsEnd(
+    private fun suppressedIdsEnd(
         comment: PsiElement,
         toolId: String,
     ): Int? {

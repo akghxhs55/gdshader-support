@@ -472,13 +472,32 @@ class GdsUnusedSymbolInspectionTest : BasePlatformTestCase() {
         )
     }
 
-    fun `test suppression comment covers declaration only`() {
+    fun `test suppression comment above function covers its body`() {
         doHighlightTest(
             """
             shader_type spatial;
             // noinspection GdsUnusedSymbol
+            float helper(float a) {
+                float x = 1.0;
+                return 1.0;
+            }
             void fragment() {
-                float <warning descr="Variable 'x' is never used">x</warning> = 1.0;
+                float <warning descr="Variable 'y' is never used">y</warning> = 1.0;
+            }
+            """.trimIndent(),
+        )
+    }
+
+    fun `test suppression comment above statement covers nested statements`() {
+        doHighlightTest(
+            """
+            shader_type spatial;
+            void fragment() {
+                // noinspection GdsUnusedSymbol
+                if (true) {
+                    float x = 1.0;
+                }
+                float <warning descr="Variable 'y' is never used">y</warning> = 1.0;
             }
             """.trimIndent(),
         )
@@ -505,6 +524,7 @@ class GdsUnusedSymbolInspectionTest : BasePlatformTestCase() {
 
     fun `test suppress fix inserts comment above local`() {
         doSuppressFixTest(
+            STATEMENT_FIX,
             """
             shader_type spatial;
             void fragment() {
@@ -523,6 +543,7 @@ class GdsUnusedSymbolInspectionTest : BasePlatformTestCase() {
 
     fun `test suppress fix inserts comment above top-level`() {
         doSuppressFixTest(
+            DECLARATION_FIX,
             """
             shader_type spatial;
             uniform float <caret>u;
@@ -537,6 +558,7 @@ class GdsUnusedSymbolInspectionTest : BasePlatformTestCase() {
 
     fun `test suppress fix moves declaration sharing a line`() {
         doSuppressFixTest(
+            STATEMENT_FIX,
             """
             shader_type spatial;
             void fragment() {
@@ -556,6 +578,7 @@ class GdsUnusedSymbolInspectionTest : BasePlatformTestCase() {
 
     fun `test suppress fix merges into existing comment`() {
         doSuppressFixTest(
+            STATEMENT_FIX,
             """
             shader_type spatial;
             void fragment() {
@@ -573,9 +596,9 @@ class GdsUnusedSymbolInspectionTest : BasePlatformTestCase() {
         )
     }
 
-    fun `test suppress fix not offered for parameter`() {
-        myFixture.configureByText(
-            "test_shader.gdshader",
+    fun `test suppress fix for parameter targets function`() {
+        doSuppressFixTest(
+            FUNCTION_FIX,
             """
             shader_type spatial;
             float helper(float <caret>a) {
@@ -585,18 +608,49 @@ class GdsUnusedSymbolInspectionTest : BasePlatformTestCase() {
                 ALBEDO = vec3(helper(1.0));
             }
             """.trimIndent(),
+            """
+            shader_type spatial;
+            // noinspection GdsUnusedSymbol
+            float helper(float a) {
+                return 1.0;
+            }
+            void fragment() {
+                ALBEDO = vec3(helper(1.0));
+            }
+            """.trimIndent(),
         )
-        assertEmpty(myFixture.filterAvailableIntentions(SUPPRESS_FIX))
+        assertEmpty(myFixture.filterAvailableIntentions(STATEMENT_FIX))
+        assertEmpty(myFixture.filterAvailableIntentions(DECLARATION_FIX))
+    }
+
+    fun `test suppress fix for local targets function`() {
+        doSuppressFixTest(
+            FUNCTION_FIX,
+            """
+            shader_type spatial;
+            void fragment() {
+                float <caret>x = 1.0;
+            }
+            """.trimIndent(),
+            """
+            shader_type spatial;
+            // noinspection GdsUnusedSymbol
+            void fragment() {
+                float x = 1.0;
+            }
+            """.trimIndent(),
+        )
     }
 
     private fun unusedWarnings() = myFixture.doHighlighting().filter { it.description?.endsWith("is never used") == true }
 
     private fun doSuppressFixTest(
+        fix: String,
         before: String,
         after: String,
     ) {
         myFixture.configureByText("test_shader.gdshader", before)
-        myFixture.launchAction(myFixture.findSingleIntention(SUPPRESS_FIX))
+        myFixture.launchAction(myFixture.findSingleIntention(fix))
         myFixture.checkResult(after)
         myFixture.checkHighlighting(true, false, true)
     }
@@ -612,6 +666,8 @@ class GdsUnusedSymbolInspectionTest : BasePlatformTestCase() {
     }
 
     companion object {
-        private const val SUPPRESS_FIX = "Suppress for declaration"
+        private const val STATEMENT_FIX = "Suppress for statement"
+        private const val FUNCTION_FIX = "Suppress for function"
+        private const val DECLARATION_FIX = "Suppress for declaration"
     }
 }
