@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ---
 
-## Unreleased
+## 1.3.1 (2026-12-07)
 - Aligned while condition type check with Godot
 - Added preprocessor signature validation
 - Added missing return check
