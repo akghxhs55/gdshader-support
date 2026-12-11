@@ -10,7 +10,7 @@ plugins {
 }
 
 group = "kr.jaehoyi"
-version = "1.3.1"
+version = "1.3.2"
 
 val pluginVerifierIdeVersions =
     providers
@@ -74,18 +74,8 @@ intellijPlatform {
         changeNotes =
             """
             <ul>
-              <li>Aligned while condition type check with Godot</li>
-              <li>Added preprocessor signature validation</li>
-              <li>Added missing return check</li>
-              <li>Added sampler return type check</li>
-              <li>Added uniform and varying type check</li>
-              <li>Added switch-case validation</li>
-              <li>Added `instance_index` check</li>
-              <li>Added macro definition tooltip</li>
-              <li>Fixed trailing comma validation</li>
-              <li>Added macro supports in uniform hints (#24)</li>
-              <li>Added suppression comments for all inspections (#24)</li>
-              <li>Added suppression comments for syntax errors and whole files (#24)</li>
+              <li>Updated to Godot 4.8</li>
+              <li>Fixed macro line breaking</li>
             </ul>
             """.trimIndent()
     }

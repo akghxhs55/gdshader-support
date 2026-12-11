@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## 1.3.2 (2026-12-11)
+- Updated to Godot 4.8
+- Fixed macro line breaking
+
 ## 1.3.1 (2026-12-07)
 - Aligned while condition type check with Godot
 - Added preprocessor signature validation
