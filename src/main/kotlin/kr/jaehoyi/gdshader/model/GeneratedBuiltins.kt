@@ -5977,6 +5977,12 @@ internal object GeneratedBuiltins {
                         qualifier = ParameterQualifier.OUT,
                         description = "The texture coordinate to use for alpha-to-coverge antialiasing. Requires the <code>alpha_to_coverage</code> render mode. Typically set to <code>UV * vec2(albedo_texture_size)</code> where <code>albedo_texture_size</code> is the size of the albedo texture in pixels.",
                     ),
+                    ParameterSpec(
+                        name = "STREAMING_LOD",
+                        type = FLOAT,
+                        qualifier = ParameterQualifier.OUT,
+                        description = "If written to, sets the LOD level requested for texture streaming instead of computing it from <code>UV</code>. Expressed for a 4096×4096 texture. Use when sampling streamed textures with coordinates other than <code>UV</code>, such as a triplanar or world-space projection.",
+                    ),
                 ),
             ShaderType.SPATIAL to FunctionContext.LIGHT to
                 listOf(

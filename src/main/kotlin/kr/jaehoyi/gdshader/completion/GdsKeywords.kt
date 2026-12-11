@@ -70,7 +70,7 @@ object GdsKeywords {
                     ModeInfo("use_debanding"),
                 ),
             ShaderType.FOG to listOf(),
-            ShaderType.TEXTURE_BLIT to listOf(ModeInfo("blend", listOf("mix", "add", "sub", "mul", "disabled"))),
+            ShaderType.TEXTURE_BLIT to listOf(ModeInfo("blend", listOf("mix", "add", "sub", "mul", "premul_alpha", "disabled"))),
         )
 
     val STENCIL_MODE_INFOS: Map<ShaderType, List<ModeInfo>> =
