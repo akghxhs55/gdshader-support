@@ -142,7 +142,8 @@ object GdsKeywords {
                 type is SamplerType -> SAMPLER_HINTS
                 else -> emptyList()
             }
-        return if (isArray) hints else hints + "instance_index"
+        val usageHints = listOf("no_storage", "no_editor")
+        return if (isArray) hints + usageHints else hints + "instance_index" + usageHints
     }
 
     val PRECISIONS =

@@ -1027,6 +1027,8 @@ public class GdsParser implements PsiParser, LightPsiParser {
   // 			      | FILTER_LINEAR_MIPMAP_ANISOTROPIC
   // 			      | REPEAT_ENABLE
   // 			      | REPEAT_DISABLE
+  // 			      | HINT_NO_STORAGE
+  // 			      | HINT_NO_EDITOR
   public static boolean hint_identifier(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "hint_identifier")) return false;
     boolean r;
@@ -1059,6 +1061,8 @@ public class GdsParser implements PsiParser, LightPsiParser {
     if (!r) r = consumeToken(b, FILTER_LINEAR_MIPMAP_ANISOTROPIC);
     if (!r) r = consumeToken(b, REPEAT_ENABLE);
     if (!r) r = consumeToken(b, REPEAT_DISABLE);
+    if (!r) r = consumeToken(b, HINT_NO_STORAGE);
+    if (!r) r = consumeToken(b, HINT_NO_EDITOR);
     exit_section_(b, l, m, r, false, null);
     return r;
   }

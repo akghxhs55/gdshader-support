@@ -213,12 +213,15 @@ class GdsGlobalDeclarationAnnotator : GdsValidationAnnotator(GdsInspectionUtil.D
         var repeat: String? = null
         var sourceColorOnSampler = false
         var instanceIndex = false
+        val usageFlags = mutableSetOf<String>()
 
         for ((written, current) in hints) {
             val name = hintName(current)
             val message =
                 when {
                     isArray && name !in ARRAY_HINTS -> "This hint is not supported for uniform arrays."
+                    name in USAGE_HINTS ->
+                        if (usageFlags.add(name)) null else "Duplicated property usage flag '$name'."
                     name == "source_color" && type != Builtins.VEC3 && type != Builtins.VEC4 && !isSampler ->
                         "Source color hint is for 'vec3', 'vec4' or sampler types only."
                     name == "source_color" && isSampler ->
@@ -321,7 +324,11 @@ class GdsGlobalDeclarationAnnotator : GdsValidationAnnotator(GdsInspectionUtil.D
                 "filter_nearest",
                 "filter_nearest_mipmap",
                 "filter_nearest_mipmap_anisotropic",
+                "no_storage",
+                "no_editor",
             )
+
+        val USAGE_HINTS = setOf("no_storage", "no_editor")
 
         val VALUE_HINTS = setOf("hint_range", "hint_enum")
 

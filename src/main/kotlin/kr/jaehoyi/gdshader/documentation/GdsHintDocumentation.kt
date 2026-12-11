@@ -42,5 +42,8 @@ object GdsHintDocumentation {
             GdsTypes.FILTER_LINEAR_MIPMAP_ANISOTROPIC to "Enabled specified texture filtering.",
             GdsTypes.REPEAT_ENABLE to "Enabled texture repeating.",
             GdsTypes.REPEAT_DISABLE to "Enabled texture repeating.",
+            GdsTypes.HINT_NO_STORAGE to
+                "The value of the uniform is not saved to the ShaderMaterial resource file. Useful for uniforms that are set at runtime, especially from a <code>@tool</code> script.",
+            GdsTypes.HINT_NO_EDITOR to "The uniform is not shown in the editor's inspector. Useful for uniforms that are intended to only be set through code.",
         )
 }

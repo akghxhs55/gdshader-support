@@ -239,8 +239,16 @@ class UniformCompletionTest : GdsCompletionTestBase() {
 
         val completions = completeAndGetStrings()
 
-        assertContainsElements(completions, "filter_linear", "repeat_enable", "source_color")
+        assertContainsElements(completions, "filter_linear", "repeat_enable", "source_color", "no_storage", "no_editor")
         assertDoesntContain(completions, "hint_default_black", "instance_index")
+    }
+
+    fun `test property usage hints for any type`() {
+        for (type in listOf("bool", "mat4", "float", "vec4", "sampler2D")) {
+            myFixture.configureByText("test.gdshader", "uniform $type myVar : <caret>")
+
+            assertContainsElements(completeAndGetStrings(), "no_storage", "no_editor")
+        }
     }
 
     fun `test hint for sampler2D`() {

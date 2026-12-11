@@ -178,6 +178,8 @@
     FILTER_LINEAR_MIPMAP_ANISOTROPIC = 'filter_linear_mipmap_anisotropic'
     REPEAT_ENABLE = 'repeat_enable'
     REPEAT_DISABLE = 'repeat_disable'
+    HINT_NO_STORAGE = 'no_storage'
+    HINT_NO_EDITOR = 'no_editor'
   ]
 }
 
@@ -300,6 +302,8 @@ hint_identifier ::= HINT_DEFAULT_WHITE_TEXTURE
 			      | FILTER_LINEAR_MIPMAP_ANISOTROPIC
 			      | REPEAT_ENABLE
 			      | REPEAT_DISABLE
+			      | HINT_NO_STORAGE
+			      | HINT_NO_EDITOR
 
 // Constant Declaration
 constant_declaration ::= CONST precision? type array_size? constant_declarator_list SEMICOLON

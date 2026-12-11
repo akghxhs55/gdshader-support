@@ -118,6 +118,21 @@ class GdsGlobalDeclarationAnnotatorTest : BasePlatformTestCase() {
         )
     }
 
+    fun `test property usage hints`() {
+        doHighlightTest(
+            """
+            shader_type spatial;
+            uniform float a : no_storage;
+            uniform mat4 b : no_editor, no_storage;
+            uniform vec4 c[2] : source_color, no_storage, no_editor;
+            uniform sampler2D d : hint_default_white, no_editor;
+            instance uniform float e : instance_index(0), no_storage;
+            global uniform vec4 f : no_editor;
+            uniform float g : no_storage, <error descr="Duplicated property usage flag 'no_storage'.">no_storage</error>;
+            """,
+        )
+    }
+
     fun `test instance index range`() {
         doHighlightTest(
             """

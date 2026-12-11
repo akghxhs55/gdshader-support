@@ -226,7 +226,7 @@ class GdsSyntaxHighlighter : SyntaxHighlighterBase() {
                 GdsTypes.HINT_BLIT_SOURCE1, GdsTypes.HINT_BLIT_SOURCE2, GdsTypes.HINT_BLIT_SOURCE3, GdsTypes.FILTER_NEAREST,
                 GdsTypes.FILTER_LINEAR, GdsTypes.FILTER_NEAREST_MIPMAP, GdsTypes.FILTER_LINEAR_MIPMAP,
                 GdsTypes.FILTER_NEAREST_MIPMAP_ANISOTROPIC, GdsTypes.FILTER_LINEAR_MIPMAP_ANISOTROPIC,
-                GdsTypes.REPEAT_ENABLE, GdsTypes.REPEAT_DISABLE,
+                GdsTypes.REPEAT_ENABLE, GdsTypes.REPEAT_DISABLE, GdsTypes.HINT_NO_STORAGE, GdsTypes.HINT_NO_EDITOR,
                 -> UNIFORM_HINT_KEYS
 
                 GdsTypes.OP_EQUAL, GdsTypes.OP_NOT_EQUAL, GdsTypes.OP_LESS, GdsTypes.OP_LESS_EQUAL,

@@ -154,6 +154,8 @@ public interface GdsTypes {
   IElementType HINT_INSTANCE_INDEX = new GdsTokenType("instance_index");
   IElementType HINT_NORMAL_ROUGHNESS_TEXTURE = new GdsTokenType("hint_normal_roughness_texture");
   IElementType HINT_NORMAL_TEXTURE = new GdsTokenType("hint_normal");
+  IElementType HINT_NO_EDITOR = new GdsTokenType("no_editor");
+  IElementType HINT_NO_STORAGE = new GdsTokenType("no_storage");
   IElementType HINT_RANGE = new GdsTokenType("hint_range");
   IElementType HINT_ROUGHNESS_A = new GdsTokenType("hint_roughness_a");
   IElementType HINT_ROUGHNESS_B = new GdsTokenType("hint_roughness_b");

@@ -194,6 +194,8 @@ PreprocessorLine = ([^\\\r\n] | \\[ \t]*(\r\n|\r|\n) | \\)*
 	"filter_linear_mipmap_anisotropic" { return GdsTypes.FILTER_LINEAR_MIPMAP_ANISOTROPIC; }
 	"repeat_enable" 			{ return GdsTypes.REPEAT_ENABLE; }
 	"repeat_disable" 			{ return GdsTypes.REPEAT_DISABLE; }
+	"no_storage" 				{ return GdsTypes.HINT_NO_STORAGE; }
+	"no_editor" 				{ return GdsTypes.HINT_NO_EDITOR; }
 	
 	"#define"{PreprocessorLine}  	{ return GdsTypes.PP_DEFINE_LINE; }
 	"#undef"{PreprocessorLine}   	{ return GdsTypes.PP_UNDEF_LINE; }
