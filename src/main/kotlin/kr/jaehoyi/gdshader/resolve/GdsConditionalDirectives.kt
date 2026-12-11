@@ -96,7 +96,7 @@ object GdsConditionalDirectives {
 
     private val ANALYSIS_KEY = Key.create<CachedValue<Analysis>>("GDS_CONDITIONAL_DIRECTIVES")
     private val DIRECTIVE_NAME_REGEX = Regex("""^\s*#\s*[A-Za-z]+""")
-    private val LINE_CONTINUATION_REGEX = Regex("""\\[ \t]*(\r\n|\r|\n)""")
+    private val LINE_CONTINUATION_REGEX = Regex("""\\(\r\n|\r|\n)""")
     private val DEFINED_LITERAL_REGEX =
         Regex("""^\s*(!?)\s*defined\s*(?:\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)|\s([A-Za-z_][A-Za-z0-9_]*))\s*$""")
     private const val MAX_EXPANSION_DEPTH = 32

@@ -31,7 +31,7 @@ FloatConstant =
 StringConstant = \"([^\\\"\n]|\\.)*\"
 UnterminatedStringConstant = \"([^\\\"\n]|\\.)*
 
-PreprocessorLine = ([^\\\r\n] | \\[ \t]*(\r\n|\r|\n) | \\)*
+PreprocessorLine = ([^\\\r\n] | \\(\r\n|\r|\n) | \\)*
 
 %state IN_BLOCK_COMMENT
 

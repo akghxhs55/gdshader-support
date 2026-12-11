@@ -20,7 +20,7 @@ object GdsPreprocessorDefinitions {
     private const val MAX_INCLUDE_DEPTH = 25
 
     private val DIRECTIVES_KEY = Key.create<CachedValue<List<Directive>>>("GDS_PREPROCESSOR_DIRECTIVES")
-    private val LINE_CONTINUATION_REGEX = Regex("""\\[ \t]*(\r\n|\r|\n)""")
+    private val LINE_CONTINUATION_REGEX = Regex("""\\(\r\n|\r|\n)""")
     private val DEFINE_PREFIX_REGEX = Regex("""^\s*#define[ \t]+""")
     private val UNDEF_REGEX = Regex("""^\s*#undef[ \t]+([A-Za-z_][A-Za-z0-9_]*)""")
     private val IDENTIFIER_REGEX = Regex("""[A-Za-z_][A-Za-z0-9_]*""")

@@ -242,6 +242,46 @@ class GdsMacroReferenceTest : BasePlatformTestCase() {
         assertEquals(1, initializerValue("m"))
     }
 
+    fun `test line continuations`() {
+        myFixture.configureByText(
+            "test.gdshader",
+            "shader_type spatial;\n" +
+                "#define FUN_FUN(n)\\\n" +
+                "void fun1() { return;\\\n" +
+                "}\\\n" +
+                "void fun2() { return; }\n" +
+                "#define SCALE\\\n" +
+                " 0.5\n" +
+                "#define HALF\\\n" +
+                "  (0.5)\n" +
+                "#define DECL float\\\n" +
+                " v = 0.5;\n" +
+                "#define SPACED float\\\n" +
+                "  \\\n" +
+                " w = 0.5;\n" +
+                "void fragment() { float x = SCALE; }\n",
+        )
+        assertEquals(
+            listOf(
+                "FUN_FUN" to "void fun1() { return; } void fun2() { return; }",
+                "SCALE" to "0.5",
+                "HALF" to "(0.5)",
+                "DECL" to "float v = 0.5;",
+                "SPACED" to "float w = 0.5;",
+            ),
+            visibleMacros().map { it.name to it.bodyText },
+        )
+        assertNull(visibleMacros().single { it.name == "HALF" }.parameters)
+    }
+
+    fun `test backslash followed by whitespace does not continue the line`() {
+        myFixture.configureByText(
+            "test.gdshader",
+            "shader_type spatial;\n#define V 0.5 \\ \n+ 0.5\nvoid fragment() { float x = V; }\n",
+        )
+        assertEquals("#define V 0.5 \\ ", visibleMacros().single().element.text)
+    }
+
     private fun configure(body: String) {
         myFixture.configureByText("test.gdshader", "shader_type spatial;\n" + body.trimIndent())
     }
