@@ -417,10 +417,18 @@ class GdsDeclarationAnnotator : GdsValidationAnnotator(GdsInspectionUtil.DECLARA
     ) {
         val nameDecl = element.structNameDecl ?: return
         val name = nameDecl.name
-        if (hasConflictingStruct(name, nameDecl)) {
+        if (hasConflictingStruct(name, nameDecl) ||
+            hasPrecedingFunction(name, nameDecl) ||
+            hasConflictingGlobalConstant(name, nameDecl)
+        ) {
             holder.report(nameDecl, "Redefinition of '$name'")
         }
     }
+
+    private fun hasConflictingGlobalConstant(
+        name: String,
+        position: PsiElement,
+    ): Boolean = collectVisibleVariables(position).any { it.name == name && it.parent is GdsConstantDeclarator }
 
     private fun hasConflictingStruct(
         name: String,
@@ -485,8 +493,13 @@ class GdsDeclarationAnnotator : GdsValidationAnnotator(GdsInspectionUtil.DECLARA
     private fun hasConflictingCallableFunction(
         name: String,
         position: PsiElement,
+    ): Boolean = !isProcessingFunction(name, position) && hasPrecedingFunction(name, position)
+
+    private fun hasPrecedingFunction(
+        name: String,
+        position: PsiElement,
     ): Boolean {
-        if (name in GdsConditionalDirectives.BUILTIN_DEFINES || isProcessingFunction(name, position)) return false
+        if (name in GdsConditionalDirectives.BUILTIN_DEFINES) return false
         var found = false
         GdsResolver.processFunctionDeclaration(position) { function ->
             found = function is GdsFunctionNameDecl && function.name == name && !GdsConditionalDirectives.areExclusive(function, position)
@@ -807,8 +820,11 @@ class GdsDeclarationAnnotator : GdsValidationAnnotator(GdsInspectionUtil.DECLARA
     ): Boolean {
         val name = declaration.name ?: return false
         return when (declaration) {
-            is GdsFunctionNameDecl -> hasConflictingFunction(declaration, position)
-            is GdsStructNameDecl -> hasConflictingStruct(name, position)
+            is GdsFunctionNameDecl -> hasConflictingFunction(declaration, position) || hasConflictingStruct(name, position)
+            is GdsStructNameDecl ->
+                hasConflictingStruct(name, position) ||
+                    hasPrecedingFunction(name, position) ||
+                    hasConflictingGlobalConstant(name, position)
             is GdsVariable -> hasConflictingVariable(name, position)
             else -> false
         }

@@ -287,6 +287,48 @@ class GdsDeclarationAnnotatorTest : BasePlatformTestCase() {
         )
     }
 
+    fun `test struct redefines preceding function`() {
+        doHighlightTest(
+            """
+            shader_type spatial;
+            void S() {}
+            struct <error descr="Redefinition of 'S'">S</error> { float a; };
+        """,
+        )
+    }
+
+    fun `test struct redefines processing function`() {
+        doHighlightTest(
+            """
+            shader_type spatial;
+            void vertex() {}
+            struct <error descr="Redefinition of 'vertex'">vertex</error> { float a; };
+        """,
+        )
+    }
+
+    fun `test struct redefines global constant`() {
+        doHighlightTest(
+            """
+            shader_type spatial;
+            const float S = 1.0;
+            struct <error descr="Redefinition of 'S'">S</error> { float a; };
+        """,
+        )
+    }
+
+    fun `test struct with uniform or varying name is allowed`() {
+        doHighlightTest(
+            """
+            shader_type spatial;
+            uniform float S;
+            varying float T;
+            struct S { float a; };
+            struct T { float a; };
+        """,
+        )
+    }
+
     fun `test duplicate struct in included file`() {
         myFixture.addFileToProject("types.gdshaderinc", "struct Data { float x; };")
         doHighlightTest(
@@ -294,6 +336,94 @@ class GdsDeclarationAnnotatorTest : BasePlatformTestCase() {
             shader_type spatial;
             #include "res://types.gdshaderinc"
             struct <error descr="Redefinition of 'Data'">Data</error> { float y; };
+        """,
+        )
+    }
+
+    fun `test included struct redefines preceding function`() {
+        myFixture.addFileToProject("types.gdshaderinc", "struct Data { float x; };")
+        doHighlightTest(
+            """
+            shader_type spatial;
+            void Data() {}
+            #include "<error descr="Redefinition of 'Data' in included file">res://types.gdshaderinc</error>"
+        """,
+        )
+    }
+
+    fun `test included struct redefines processing function`() {
+        myFixture.addFileToProject("types.gdshaderinc", "struct vertex { float x; };")
+        doHighlightTest(
+            """
+            shader_type spatial;
+            void vertex() {}
+            #include "<error descr="Redefinition of 'vertex' in included file">res://types.gdshaderinc</error>"
+        """,
+        )
+    }
+
+    fun `test included struct redefines global constant`() {
+        myFixture.addFileToProject("types.gdshaderinc", "struct Data { float x; };")
+        doHighlightTest(
+            """
+            shader_type spatial;
+            const float Data = 1.0;
+            #include "<error descr="Redefinition of 'Data' in included file">res://types.gdshaderinc</error>"
+        """,
+        )
+    }
+
+    fun `test included struct with uniform name is allowed`() {
+        myFixture.addFileToProject("types.gdshaderinc", "struct Data { float x; };")
+        doHighlightTest(
+            """
+            shader_type spatial;
+            uniform float Data;
+            #include "res://types.gdshaderinc"
+        """,
+        )
+    }
+
+    fun `test included function redefines struct`() {
+        myFixture.addFileToProject("funcs.gdshaderinc", "void Data() {}")
+        doHighlightTest(
+            """
+            shader_type spatial;
+            struct Data { float x; };
+            #include "<error descr="Redefinition of 'Data' in included file">res://funcs.gdshaderinc</error>"
+        """,
+        )
+    }
+
+    fun `test struct redefines included function`() {
+        myFixture.addFileToProject("funcs.gdshaderinc", "void Data() {}")
+        doHighlightTest(
+            """
+            shader_type spatial;
+            #include "res://funcs.gdshaderinc"
+            struct <error descr="Redefinition of 'Data'">Data</error> { float x; };
+        """,
+        )
+    }
+
+    fun `test struct redefines included constant`() {
+        myFixture.addFileToProject("consts.gdshaderinc", "const float Data = 1.0;")
+        doHighlightTest(
+            """
+            shader_type spatial;
+            #include "res://consts.gdshaderinc"
+            struct <error descr="Redefinition of 'Data'">Data</error> { float x; };
+        """,
+        )
+    }
+
+    fun `test struct with included uniform name is allowed`() {
+        myFixture.addFileToProject("uniforms.gdshaderinc", "uniform float Data;")
+        doHighlightTest(
+            """
+            shader_type spatial;
+            #include "res://uniforms.gdshaderinc"
+            struct Data { float x; };
         """,
         )
     }
@@ -380,7 +510,7 @@ class GdsDeclarationAnnotatorTest : BasePlatformTestCase() {
             varying float <error descr="Redefinition of 'b'">b</error>;
             const float c = 1.0;
             const float x = 1.0, <error descr="Redefinition of 'd'">d</error> = 2.0;
-            struct e { float y; };
+            struct <error descr="Redefinition of 'e'">e</error> { float y; };
         """,
         )
     }
