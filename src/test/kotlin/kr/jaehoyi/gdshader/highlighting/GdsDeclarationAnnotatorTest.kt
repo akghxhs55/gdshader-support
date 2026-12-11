@@ -739,6 +739,7 @@ class GdsDeclarationAnnotatorTest : BasePlatformTestCase() {
             uniform mat2 diagonal = mat2(1.0);
             uniform mat2 columns = mat2(vec2(1.0, 0.0), vec2(0.0, 1.0));
             uniform bvec2 flags = bvec2(true);
+            uniform vec2 bool_argument = vec2(true, 1.0);
             uniform uint wrapped = -1u;
             uniform float scalar_constructor = float(180);
             uniform vec2 mixed_vector = <error descr="Expected constant expression after '='.">vec2(ivec2(1))</error>;

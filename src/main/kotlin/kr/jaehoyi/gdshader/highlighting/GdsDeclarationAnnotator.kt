@@ -740,7 +740,7 @@ class GdsDeclarationAnnotator : GdsValidationAnnotator(GdsInspectionUtil.DECLARA
         val message =
             when (val reduced = GdsConstantReducer.reduce(expr)) {
                 GdsConstantReducer.Unknown -> return
-                GdsConstantReducer.NotConstant -> "Expected constant expression after '='."
+                GdsConstantReducer.NotConstant, is GdsConstantReducer.Operator -> "Expected constant expression after '='."
                 is GdsConstantReducer.Constant -> {
                     if (GdsConstantReducer.convertConstant(reduced, declaredType)) return
                     "Can't convert constant to '${declaredType.name}'."

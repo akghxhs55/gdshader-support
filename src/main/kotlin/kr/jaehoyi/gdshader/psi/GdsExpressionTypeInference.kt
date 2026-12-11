@@ -151,7 +151,7 @@ object GdsExpressionTypeInference {
             val constructors = baseType.getConstructors()
 
             if (constructors.isNotEmpty()) {
-                val resolvedConstructor = GdsOverloadResolver.resolveConstructorOverload(constructors, argTypes)
+                val resolvedConstructor = GdsOverloadResolver.resolveConstructorOverload(constructors, argTypes, GdsConstantReducer.reduceArguments(functionCall))
                 if (resolvedConstructor != null) {
                     return resolvedConstructor.returnType
                 }

@@ -278,6 +278,56 @@ class GdsFunctionCallAnnotatorTest : BasePlatformTestCase() {
         )
     }
 
+    fun `test constructor converts only constant and operator arguments`() {
+        doHighlightTest(
+            """
+            shader_type spatial;
+            uniform ivec2 u_iv;
+            uniform int u_arr[2];
+            void fragment() {
+                int i = 1;
+                uint u = 1u;
+                bool b = true;
+                float r = 1.0;
+                vec2 a = vec2(1, 1.0);
+                vec2 c = vec2(1u);
+                vec2 d = vec2(i * 2, 1.0);
+                vec2 e = vec2(abs(i), 1.0);
+                vec2 f = vec2(u_iv[0], 1.0);
+                ivec2 g = ivec2(1u, 2);
+                ivec2 h = ivec2(i, 1u);
+                float k = float(i);
+                int l = int(r);
+                vec2 m = vec2(<error descr="No matching function for 'vec2(float, float)' call: argument 1 should be float but is int">i, 1.0</error>);
+                vec2 n = vec2(<error descr="No matching function for 'vec2(float)' call: argument 1 should be float but is uint">u</error>);
+                vec2 o = vec2(<error descr="No matching function for 'vec2(float, float)' call: argument 1 should be float but is int">u_arr[0], 1.0</error>);
+                vec3 p = vec3(<error descr="No matching function for 'vec3(vec2, float)' call: argument 2 should be float but is int">vec2(1.0), i</error>);
+                ivec2 q = ivec2(<error descr="No matching function for 'ivec2(int)' call: argument 1 should be int but is float">r</error>);
+                mat3 s = mat3(<error descr="No matching function for 'mat3(float)' call: argument 1 should be float but is int">i</error>);
+                uvec2 t = uvec2(<error descr="No matching function for 'uvec2(uint)' call: argument 1 should be uint but is int">-1</error>);
+            }
+        """,
+        )
+    }
+
+    fun `test vector and matrix constructors convert bool constants and operators`() {
+        doHighlightTest(
+            """
+            shader_type spatial;
+            void fragment() {
+                bool b = true;
+                vec2 a = vec2(true, 1.0);
+                vec4 c = vec4(true, 1, 2u, 3.0);
+                mat2 d = mat2(true);
+                vec2 e = vec2(b && b, 1.0);
+                float f = float(b);
+                vec2 g = vec2(<error descr="No matching function for 'vec2(float, float)' call: argument 1 should be float but is bool">b, 1.0</error>);
+                bvec2 h = bvec2(<error descr="No matching function for 'bvec2(bool)' call: argument 1 should be bool but is int">1</error>);
+            }
+        """,
+        )
+    }
+
     fun `test boolean vector constructor rejects numeric scalar`() {
         doHighlightTest(
             """
@@ -986,7 +1036,7 @@ class GdsFunctionCallAnnotatorTest : BasePlatformTestCase() {
         )
     }
 
-    fun `test only reduced constants are converted`() {
+    fun `test only constants and operators are converted`() {
         doHighlightTest(
             """
             shader_type spatial;
@@ -1001,7 +1051,7 @@ class GdsFunctionCallAnnotatorTest : BasePlatformTestCase() {
                 float c = pow(x, (2));
                 float d = pow(x, TWO);
                 float e = half_of(-1);
-                float f = pow(<error descr="Invalid arguments for the built-in function: 'pow(float,int)'">x, 1 + 1</error>);
+                float f = pow(x, 1 + 1);
                 float g = pow(<error descr="Invalid arguments for the built-in function: 'pow(float,int)'">x, C</error>);
                 float h = pow(<error descr="Invalid arguments for the built-in function: 'pow(float,int)'">x, L</error>);
                 float i = half_of(<error descr="No matching function for 'half_of(float)' call: argument 1 should be float but is int">C</error>);
@@ -1020,6 +1070,65 @@ class GdsFunctionCallAnnotatorTest : BasePlatformTestCase() {
                 float b = uintBitsToFloat(<error descr="Invalid arguments for the built-in function: 'uintBitsToFloat(int)'">-1</error>);
                 float c = intBitsToFloat(2147483647u);
                 float d = intBitsToFloat(<error descr="Invalid arguments for the built-in function: 'intBitsToFloat(uint)'">2147483648u</error>);
+            }
+        """,
+        )
+    }
+
+    fun `test built-in function converts unevaluated operators by type`() {
+        doHighlightTest(
+            """
+            shader_type spatial;
+            uniform ivec2 u_iv;
+            uniform int u_arr[2];
+            int g(int v) { return v; }
+            void fragment() {
+                int i = 1;
+                bool b = true;
+                float a = sin(i * 2);
+                float c = sin(-i);
+                float d = sin(~i);
+                float e = sin(b ? i : 2);
+                float f = sin(abs(i));
+                float h = sin(g(i));
+                float k = sin(int(UV.x));
+                float l = sin(u_iv[0]);
+                float m = sin(<error descr="Invalid arguments for the built-in function: 'sin(int)'">u_iv.x</error>);
+                float n = sin(<error descr="Invalid arguments for the built-in function: 'sin(int)'">u_arr[0]</error>);
+                float o = sin(<error descr="Invalid arguments for the built-in function: 'sin(int)'">i</error>);
+            }
+        """,
+        )
+    }
+
+    fun `test built-in function checks evaluated operator values`() {
+        doHighlightTest(
+            """
+            shader_type spatial;
+            const int C = 2;
+            void fragment() {
+                const int L = -1;
+                float r;
+                r = uintBitsToFloat(C - 1);
+                r = uintBitsToFloat(<error descr="Invalid arguments for the built-in function: 'uintBitsToFloat(int)'">C - 3</error>);
+                r = uintBitsToFloat(<error descr="Invalid arguments for the built-in function: 'uintBitsToFloat(int)'">0 - 1</error>);
+                r = uintBitsToFloat(<error descr="Invalid arguments for the built-in function: 'uintBitsToFloat(int)'">L * 1</error>);
+                r = intBitsToFloat(<error descr="Invalid arguments for the built-in function: 'intBitsToFloat(uint)'">2147483647u + 1u</error>);
+                r = uintBitsToFloat(-(1 + 1));
+                r = uintBitsToFloat(-C);
+            }
+        """,
+        )
+    }
+
+    fun `test local variable initializer skips evaluation of its first nested expression`() {
+        doHighlightTest(
+            """
+            shader_type spatial;
+            void fragment() {
+                uint u = 1u;
+                float a = uintBitsToFloat(0 - 1);
+                uint b = max(<error descr="Invalid arguments for the built-in function: 'max(uint,int)'">u, 0 - 1</error>);
             }
         """,
         )

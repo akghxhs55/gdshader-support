@@ -15,8 +15,8 @@ object GdsOverloadResolver {
         constantArguments: List<GdsConstantReducer.Result> = emptyList(),
     ): FunctionSpec? = resolveFunctionCall(candidates, argumentTypes, constantArguments)?.spec
 
-    // Godot converts scalar constant arguments for every built-in function, never for stage functions,
-    // and for a user function only when its name has no overloads.
+    // Godot converts scalar constant and operator arguments for every built-in function, never for stage functions,
+    // and only constant arguments for a user function whose name has no overloads.
     fun resolveFunctionCall(
         candidates: List<FunctionSpec>,
         argumentTypes: List<DataType>,
@@ -27,19 +27,20 @@ object GdsOverloadResolver {
 
         val userFunctionCount = candidates.count { !Builtins.isEngineFunction(it) && !Builtins.isStageFunction(it) }
         val noConversions = emptyList<GdsConstantReducer.Result>()
+        val userArguments =
+            constantArguments.map { if (it is GdsConstantReducer.Operator) GdsConstantReducer.NotConstant else it }
 
         for (allowConversions in listOf(false, true)) {
             for (spec in countMatches) {
-                val convertible =
+                val arguments =
                     when {
-                        !allowConversions -> false
-                        Builtins.isEngineFunction(spec) -> true
-                        Builtins.isStageFunction(spec) -> false
-                        else -> userFunctionCount == 1
+                        !allowConversions -> noConversions
+                        Builtins.isEngineFunction(spec) -> constantArguments
+                        Builtins.isStageFunction(spec) || userFunctionCount != 1 -> continue
+                        else -> userArguments
                     }
-                if (allowConversions && !convertible) continue
 
-                val bindings = bindArguments(spec.parameters, argumentTypes, if (convertible) constantArguments else noConversions)
+                val bindings = bindArguments(spec.parameters, argumentTypes, arguments)
                 if (bindings != null) return FunctionCallResolution(spec, substituteReturnType(spec.returnType, bindings))
             }
         }
@@ -66,13 +67,13 @@ object GdsOverloadResolver {
                             matchesAliasType(paramType, argType) -> argType
                             constant != null && argType is Scalar -> {
                                 val scalar = aliasScalar(paramType) ?: return null
-                                if (!isConstantConvertible(constant, scalar)) return null
+                                if (!isConvertible(constant, argType, scalar)) return null
                                 scalar
                             }
                             else -> return null
                         }
                     constant != null && paramType is Scalar && argType is Scalar ->
-                        if (isConstantConvertible(constant, paramType)) continue else return null
+                        if (isConvertible(constant, argType, paramType)) continue else return null
                     else -> return null
                 }
 
@@ -108,22 +109,47 @@ object GdsOverloadResolver {
         }
 
     // A macro argument may expand to a literal, so it is given the benefit of the doubt.
-    private fun isConstantConvertible(
-        constant: GdsConstantReducer.Result,
+    private fun isConvertible(
+        argument: GdsConstantReducer.Result,
+        from: Scalar,
         to: Scalar,
     ): Boolean =
-        when (constant) {
-            is GdsConstantReducer.Constant -> GdsConstantReducer.convertConstant(constant, to)
+        when (argument) {
+            is GdsConstantReducer.Constant -> GdsConstantReducer.convertConstant(argument, to)
+            is GdsConstantReducer.Operator ->
+                argument.evaluated?.let { GdsConstantReducer.convertConstant(it, to) } ?: GdsConstantReducer.convertType(from, to)
             else -> true
         }
 
+    // Built-in constructors convert arguments like built-in functions; vector and matrix constructors also take bool.
     fun resolveConstructorOverload(
         candidates: List<FunctionSpec>,
         argumentTypes: List<DataType>,
-    ): FunctionSpec? =
-        resolveOverload(candidates, argumentTypes) { paramType, argType, _, aliasBindings ->
-            isConstructorTypeCompatible(paramType, argType, aliasBindings)
+        constantArguments: List<GdsConstantReducer.Result>,
+    ): FunctionSpec? {
+        val countMatches = filterByArgumentCount(candidates, argumentTypes.size)
+        countMatches.firstOrNull { matchesExactly(it.parameters, argumentTypes) }?.let { return it }
+        return countMatches.firstOrNull { matchesConstructor(it, argumentTypes, constantArguments) }
+    }
+
+    private fun matchesConstructor(
+        spec: FunctionSpec,
+        argTypes: List<DataType>,
+        constantArguments: List<GdsConstantReducer.Result>,
+    ): Boolean {
+        val vectorized = spec.returnType is VectorType || spec.returnType is MatrixType
+        for (i in argTypes.indices) {
+            val paramType = spec.parameters.getOrNull(i)?.type ?: return false
+            val argType = argTypes[i]
+            if (paramType == argType) continue
+            if (paramType !is Scalar || argType !is Scalar) return false
+            val argument = constantArguments.getOrNull(i) ?: GdsConstantReducer.NotConstant
+            if (argument == GdsConstantReducer.NotConstant) return false
+            val fromBool = vectorized && argType is BoolType && paramType !is BoolType
+            if (!fromBool && !isConvertible(argument, argType, paramType)) return false
         }
+        return true
+    }
 
     fun resolveStructConstructorOverload(
         candidates: List<FunctionSpec>,
@@ -223,46 +249,6 @@ object GdsOverloadResolver {
         }
         return true
     }
-
-    private fun isAliasCompatible(
-        paramType: DataType,
-        argType: DataType,
-        aliasBindings: MutableMap<AliasType, DataType>,
-    ): Boolean {
-        if (paramType == argType) return true
-        if (paramType !is AliasType || !matchesAliasType(paramType, argType)) return false
-
-        val existingBinding = aliasBindings[paramType]
-        if (existingBinding != null) {
-            return existingBinding == argType
-        }
-        aliasBindings[paramType] = argType
-        return true
-    }
-
-    private fun isConstructorTypeCompatible(
-        paramType: DataType,
-        argType: DataType,
-        aliasBindings: MutableMap<AliasType, DataType>,
-    ): Boolean {
-        if (isAliasCompatible(paramType, argType, aliasBindings)) return true
-
-        return when {
-            paramType is Scalar && argType is Scalar -> isConstructorScalarConvertible(argType, paramType)
-            else -> false
-        }
-    }
-
-    private fun isConstructorScalarConvertible(
-        from: Scalar,
-        to: Scalar,
-    ): Boolean =
-        when (from) {
-            is BoolType -> to is BoolType || to is IntType || to is UIntType || to is FloatType
-            is IntType -> to is IntType || to is UIntType || to is FloatType
-            is UIntType -> to is IntType || to is UIntType || to is FloatType
-            is FloatType -> to is FloatType
-        }
 
     private fun isGenericSampler(type: DataType): Boolean =
         type == AliasType.GSAMPLER2D ||

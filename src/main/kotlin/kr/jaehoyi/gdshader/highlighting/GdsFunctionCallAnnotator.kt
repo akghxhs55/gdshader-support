@@ -81,7 +81,9 @@ class GdsFunctionCallAnnotator : GdsValidationAnnotator(GdsInspectionUtil.FUNCTI
         if (constructors.isEmpty()) return
 
         val argCount = getArgumentCount(functionCall)
-        checkArguments(constructors, argCount, typeName, functionCall, holder, GdsOverloadResolver::resolveConstructorOverload)
+        checkArguments(constructors, argCount, typeName, functionCall, holder) { specs, argTypes ->
+            GdsOverloadResolver.resolveConstructorOverload(specs, argTypes, GdsConstantReducer.reduceArguments(functionCall))
+        }
     }
 
     // Godot parses `Struct[N](...)` only where it expects an array value of a known type:
