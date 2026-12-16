@@ -7,7 +7,7 @@ import com.intellij.psi.PsiElement;
 
 public interface GdsCaseClause extends PsiElement {
 
-  @NotNull
+  @Nullable
   GdsCaseBody getCaseBody();
 
   @Nullable

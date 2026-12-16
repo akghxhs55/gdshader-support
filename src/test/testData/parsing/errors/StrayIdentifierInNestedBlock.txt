@@ -68,7 +68,7 @@ GDShader File
                                                               GdsPrimaryImpl(PRIMARY)
                                                                 GdsVariableNameRefImpl(VARIABLE_NAME_REF)
                                                                   PsiElement(identifier)('foo')
-                                PsiErrorElement:'!=', '%', '&', '&&', '(', '*', '+', '++', '-', '--', '.', '/', ';', <, <<, <=, <assignment operator>, '==', '>', '>=', '>>', '?', '[', '^', identifier, '|' or '||' expected, got 'float'
+                                PsiErrorElement:Expected a ';'.
                                   <empty list>
                           PsiWhiteSpace('\n\t\t')
                           GdsStatementBodyImpl(STATEMENT_BODY)

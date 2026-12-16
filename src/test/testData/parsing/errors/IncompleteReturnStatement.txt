@@ -54,7 +54,7 @@ GDShader File
               GdsStatementImpl(STATEMENT)
                 GdsReturnStatementImpl(RETURN_STATEMENT)
                   PsiElement(return)('return')
-                  PsiErrorElement:';' or <unary expr> expected, got '}'
+                  PsiErrorElement:Expected a ';' after 'return'.
                     <empty list>
           PsiWhiteSpace('\n')
           PsiElement(})('}')

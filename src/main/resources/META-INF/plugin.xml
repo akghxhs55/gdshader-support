@@ -67,6 +67,7 @@
         <annotator language="kr.jaehoyi.gdshader" implementationClass="kr.jaehoyi.gdshader.highlighting.GdsFunctionContextAnnotator" />
         <annotator language="kr.jaehoyi.gdshader" implementationClass="kr.jaehoyi.gdshader.highlighting.GdsExpressionAnnotator" />
         <annotator language="kr.jaehoyi.gdshader" implementationClass="kr.jaehoyi.gdshader.highlighting.GdsConstantAnnotator" />
+        <annotator language="kr.jaehoyi.gdshader" implementationClass="kr.jaehoyi.gdshader.highlighting.GdsLexicalErrorAnnotator" />
         <defaultHighlightingSettingProvider
             id="GdsHighlightingSettingProvider"
             order="first"

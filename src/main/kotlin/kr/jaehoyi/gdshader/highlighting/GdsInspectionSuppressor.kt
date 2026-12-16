@@ -114,7 +114,7 @@ object GdsSuppression {
         toolId: String,
     ): Boolean {
         if (headerComments(element.containingFile).any { mentions(it, toolId) }) return true
-        if (element is PsiErrorElement && isSuppressedOnLines(element, toolId)) return true
+        if (isSyntaxError(element) && isSuppressedOnLines(element, toolId)) return true
         val innermost = findContainer(element) ?: return false
         if (findTrailingComment(innermost)?.let { mentions(it, toolId) } == true) return true
         return generateSequence(innermost) { findContainer(it.parent) }
@@ -195,12 +195,15 @@ object GdsSuppression {
     // Tokens skipped by parser recovery belong to no statement or declaration, so the line they start on stands in for one.
     private fun orphanErrorLine(
         element: PsiElement,
-        isOrphan: (PsiErrorElement) -> Boolean,
-    ): PsiElement? = (element as? PsiErrorElement)?.takeIf(isOrphan)?.let(::lineStartLeaf)
+        isOrphan: (PsiElement) -> Boolean,
+    ): PsiElement? = element.takeIf { isSyntaxError(it) && isOrphan(it) }?.let(::lineStartLeaf)
+
+    // A bad token is reported on itself and is often left outside any error element by recovery.
+    private fun isSyntaxError(element: PsiElement): Boolean = element is PsiErrorElement || element.elementType in GdsLexicalErrorAnnotator.LEXICAL_ERRORS
 
     // A macro can break the syntax so badly that no container survives, so syntax errors also honor comments around their lines.
     private fun isSuppressedOnLines(
-        error: PsiErrorElement,
+        error: PsiElement,
         toolId: String,
     ): Boolean {
         val above = lineStartLeaf(error)?.let(::findCommentAbove)

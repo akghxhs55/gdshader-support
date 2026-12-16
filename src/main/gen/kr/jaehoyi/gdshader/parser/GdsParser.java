@@ -40,7 +40,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   public static boolean additive_expr(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "additive_expr")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_, ADDITIVE_EXPR, "<additive expr>");
+    Marker m = enter_section_(b, l, _NONE_, ADDITIVE_EXPR, "<expression>");
     r = multiplicative_expr(b, l + 1);
     r = r && additive_expr_1(b, l + 1);
     exit_section_(b, l, m, r, false, null);
@@ -73,8 +73,8 @@ public class GdsParser implements PsiParser, LightPsiParser {
   private static boolean additive_expr_1_0_0(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "additive_expr_1_0_0")) return false;
     boolean r;
-    r = consumeToken(b, OP_ADD);
-    if (!r) r = consumeToken(b, OP_SUB);
+    r = consumeTokenFast(b, OP_ADD);
+    if (!r) r = consumeTokenFast(b, OP_SUB);
     return r;
   }
 
@@ -149,7 +149,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   public static boolean assign_expr(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "assign_expr")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_, ASSIGN_EXPR, "<assign expr>");
+    Marker m = enter_section_(b, l, _NONE_, ASSIGN_EXPR, "<expression>");
     r = conditional_expr(b, l + 1);
     r = r && assign_expr_1(b, l + 1);
     exit_section_(b, l, m, r, false, null);
@@ -186,17 +186,17 @@ public class GdsParser implements PsiParser, LightPsiParser {
     if (!recursion_guard_(b, l, "assignment_operator")) return false;
     boolean r;
     Marker m = enter_section_(b, l, _NONE_, ASSIGNMENT_OPERATOR, "<assignment operator>");
-    r = consumeToken(b, OP_ASSIGN);
-    if (!r) r = consumeToken(b, OP_ASSIGN_ADD);
-    if (!r) r = consumeToken(b, OP_ASSIGN_SUB);
-    if (!r) r = consumeToken(b, OP_ASSIGN_MUL);
-    if (!r) r = consumeToken(b, OP_ASSIGN_DIV);
-    if (!r) r = consumeToken(b, OP_ASSIGN_MOD);
-    if (!r) r = consumeToken(b, OP_ASSIGN_SHIFT_LEFT);
-    if (!r) r = consumeToken(b, OP_ASSIGN_SHIFT_RIGHT);
-    if (!r) r = consumeToken(b, OP_ASSIGN_BIT_AND);
-    if (!r) r = consumeToken(b, OP_ASSIGN_BIT_OR);
-    if (!r) r = consumeToken(b, OP_ASSIGN_BIT_XOR);
+    r = consumeTokenFast(b, OP_ASSIGN);
+    if (!r) r = consumeTokenFast(b, OP_ASSIGN_ADD);
+    if (!r) r = consumeTokenFast(b, OP_ASSIGN_SUB);
+    if (!r) r = consumeTokenFast(b, OP_ASSIGN_MUL);
+    if (!r) r = consumeTokenFast(b, OP_ASSIGN_DIV);
+    if (!r) r = consumeTokenFast(b, OP_ASSIGN_MOD);
+    if (!r) r = consumeTokenFast(b, OP_ASSIGN_SHIFT_LEFT);
+    if (!r) r = consumeTokenFast(b, OP_ASSIGN_SHIFT_RIGHT);
+    if (!r) r = consumeTokenFast(b, OP_ASSIGN_BIT_AND);
+    if (!r) r = consumeTokenFast(b, OP_ASSIGN_BIT_OR);
+    if (!r) r = consumeTokenFast(b, OP_ASSIGN_BIT_XOR);
     exit_section_(b, l, m, r, false, null);
     return r;
   }
@@ -206,7 +206,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   public static boolean bitwise_and_expr(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "bitwise_and_expr")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_, BITWISE_AND_EXPR, "<bitwise and expr>");
+    Marker m = enter_section_(b, l, _NONE_, BITWISE_AND_EXPR, "<expression>");
     r = equality_expr(b, l + 1);
     r = r && bitwise_and_expr_1(b, l + 1);
     exit_section_(b, l, m, r, false, null);
@@ -229,7 +229,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
     if (!recursion_guard_(b, l, "bitwise_and_expr_1_0")) return false;
     boolean r;
     Marker m = enter_section_(b);
-    r = consumeToken(b, OP_BIT_AND);
+    r = consumeTokenFast(b, OP_BIT_AND);
     r = r && equality_expr(b, l + 1);
     exit_section_(b, m, null, r);
     return r;
@@ -240,7 +240,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   public static boolean bitwise_or_expr(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "bitwise_or_expr")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_, BITWISE_OR_EXPR, "<bitwise or expr>");
+    Marker m = enter_section_(b, l, _NONE_, BITWISE_OR_EXPR, "<expression>");
     r = bitwise_xor_expr(b, l + 1);
     r = r && bitwise_or_expr_1(b, l + 1);
     exit_section_(b, l, m, r, false, null);
@@ -263,7 +263,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
     if (!recursion_guard_(b, l, "bitwise_or_expr_1_0")) return false;
     boolean r;
     Marker m = enter_section_(b);
-    r = consumeToken(b, OP_BIT_OR);
+    r = consumeTokenFast(b, OP_BIT_OR);
     r = r && bitwise_xor_expr(b, l + 1);
     exit_section_(b, m, null, r);
     return r;
@@ -274,7 +274,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   public static boolean bitwise_xor_expr(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "bitwise_xor_expr")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_, BITWISE_XOR_EXPR, "<bitwise xor expr>");
+    Marker m = enter_section_(b, l, _NONE_, BITWISE_XOR_EXPR, "<expression>");
     r = bitwise_and_expr(b, l + 1);
     r = r && bitwise_xor_expr_1(b, l + 1);
     exit_section_(b, l, m, r, false, null);
@@ -297,7 +297,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
     if (!recursion_guard_(b, l, "bitwise_xor_expr_1_0")) return false;
     boolean r;
     Marker m = enter_section_(b);
-    r = consumeToken(b, OP_BIT_XOR);
+    r = consumeTokenFast(b, OP_BIT_XOR);
     r = r && bitwise_and_expr(b, l + 1);
     exit_section_(b, m, null, r);
     return r;
@@ -358,7 +358,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // CF_CASE expression COLON case_body | CF_DEFAULT COLON case_body
+  // CF_CASE expression <<expect COLON "Expected a ':'.">> case_body | CF_DEFAULT <<expect COLON "Expected a ':'.">> case_body
   public static boolean case_clause(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "case_clause")) return false;
     if (!nextTokenIs(b, "<case clause>", CF_CASE, CF_DEFAULT)) return false;
@@ -370,28 +370,31 @@ public class GdsParser implements PsiParser, LightPsiParser {
     return r;
   }
 
-  // CF_CASE expression COLON case_body
+  // CF_CASE expression <<expect COLON "Expected a ':'.">> case_body
   private static boolean case_clause_0(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "case_clause_0")) return false;
-    boolean r;
-    Marker m = enter_section_(b);
+    boolean r, p;
+    Marker m = enter_section_(b, l, _NONE_);
     r = consumeToken(b, CF_CASE);
-    r = r && expression(b, l + 1);
-    r = r && consumeToken(b, COLON);
-    r = r && case_body(b, l + 1);
-    exit_section_(b, m, null, r);
-    return r;
+    p = r; // pin = 1
+    r = r && report_error_(b, expression(b, l + 1));
+    r = p && report_error_(b, expect(b, l + 1, COLON_parser_, "Expected a ':'.")) && r;
+    r = p && case_body(b, l + 1) && r;
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
   }
 
-  // CF_DEFAULT COLON case_body
+  // CF_DEFAULT <<expect COLON "Expected a ':'.">> case_body
   private static boolean case_clause_1(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "case_clause_1")) return false;
-    boolean r;
-    Marker m = enter_section_(b);
-    r = consumeTokens(b, 0, CF_DEFAULT, COLON);
-    r = r && case_body(b, l + 1);
-    exit_section_(b, m, null, r);
-    return r;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _NONE_);
+    r = consumeToken(b, CF_DEFAULT);
+    p = r; // pin = 1
+    r = r && report_error_(b, expect(b, l + 1, COLON_parser_, "Expected a ':'."));
+    r = p && case_body(b, l + 1) && r;
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
   }
 
   /* ********************************************************** */
@@ -399,7 +402,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   public static boolean conditional_expr(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "conditional_expr")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_, CONDITIONAL_EXPR, "<conditional expr>");
+    Marker m = enter_section_(b, l, _NONE_, CONDITIONAL_EXPR, "<expression>");
     r = logic_or_expr(b, l + 1);
     r = r && conditional_expr_1(b, l + 1);
     exit_section_(b, l, m, r, false, null);
@@ -418,7 +421,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
     if (!recursion_guard_(b, l, "conditional_expr_1_0")) return false;
     boolean r;
     Marker m = enter_section_(b);
-    r = consumeToken(b, QUESTION);
+    r = consumeTokenFast(b, QUESTION);
     r = r && expression(b, l + 1);
     r = r && consumeToken(b, COLON);
     r = r && expression(b, l + 1);
@@ -427,7 +430,8 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // CONST precision? type array_size? constant_declarator_list SEMICOLON
+  // CONST precision? <<expectNext type "Expected data type.">> type array_size? <<expectNext IDENTIFIER "Expected an identifier or '[' after type.">> constant_declarator_list
+  // 						 <<expect SEMICOLON "Expected a ',' or ';'.">>
   public static boolean constant_declaration(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "constant_declaration")) return false;
     if (!nextTokenIs(b, CONST)) return false;
@@ -436,10 +440,12 @@ public class GdsParser implements PsiParser, LightPsiParser {
     r = consumeToken(b, CONST);
     p = r; // pin = 1
     r = r && report_error_(b, constant_declaration_1(b, l + 1));
+    r = p && report_error_(b, expectNext(b, l + 1, GdsParser::type, "Expected data type.")) && r;
     r = p && report_error_(b, type(b, l + 1)) && r;
-    r = p && report_error_(b, constant_declaration_3(b, l + 1)) && r;
+    r = p && report_error_(b, constant_declaration_4(b, l + 1)) && r;
+    r = p && report_error_(b, expectNext(b, l + 1, IDENTIFIER_parser_, "Expected an identifier or '[' after type.")) && r;
     r = p && report_error_(b, constant_declarator_list(b, l + 1)) && r;
-    r = p && consumeToken(b, SEMICOLON) && r;
+    r = p && expect(b, l + 1, SEMICOLON_parser_, "Expected a ',' or ';'.") && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
@@ -452,14 +458,14 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   // array_size?
-  private static boolean constant_declaration_3(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "constant_declaration_3")) return false;
+  private static boolean constant_declaration_4(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "constant_declaration_4")) return false;
     array_size(b, l + 1);
     return true;
   }
 
   /* ********************************************************** */
-  // variable_name_decl array_size? OP_ASSIGN precision? initializer
+  // variable_name_decl array_size? <<expect OP_ASSIGN "Expected initialization of constant.">> precision? initializer
   public static boolean constant_declarator(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "constant_declarator")) return false;
     if (!nextTokenIs(b, IDENTIFIER)) return false;
@@ -468,7 +474,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
     r = variable_name_decl(b, l + 1);
     p = r; // pin = 1
     r = r && report_error_(b, constant_declarator_1(b, l + 1));
-    r = p && report_error_(b, consumeToken(b, OP_ASSIGN)) && r;
+    r = p && report_error_(b, expect(b, l + 1, OP_ASSIGN_parser_, "Expected initialization of constant.")) && r;
     r = p && report_error_(b, constant_declarator_3(b, l + 1)) && r;
     r = p && initializer(b, l + 1) && r;
     exit_section_(b, l, m, r, p, null);
@@ -546,7 +552,8 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // CF_DO statement_body CF_WHILE PARENTHESIS_OPEN expression PARENTHESIS_CLOSE SEMICOLON
+  // CF_DO statement_body <<expect CF_WHILE "Expected a 'while' after 'do'.">> <<expect PARENTHESIS_OPEN "Expected a '(' after 'while'.">> expression
+  // 					   <<expect PARENTHESIS_CLOSE "Expected a ')'.">> <<expect SEMICOLON "Expected a ';'.">>
   public static boolean do_while_statement(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "do_while_statement")) return false;
     if (!nextTokenIs(b, CF_DO)) return false;
@@ -555,9 +562,11 @@ public class GdsParser implements PsiParser, LightPsiParser {
     r = consumeToken(b, CF_DO);
     p = r; // pin = 1
     r = r && report_error_(b, statement_body(b, l + 1));
-    r = p && report_error_(b, consumeTokens(b, -1, CF_WHILE, PARENTHESIS_OPEN)) && r;
+    r = p && report_error_(b, expect(b, l + 1, CF_WHILE_parser_, "Expected a 'while' after 'do'.")) && r;
+    r = p && report_error_(b, expect(b, l + 1, PARENTHESIS_OPEN_parser_, "Expected a '(' after 'while'.")) && r;
     r = p && report_error_(b, expression(b, l + 1)) && r;
-    r = p && report_error_(b, consumeTokens(b, -1, PARENTHESIS_CLOSE, SEMICOLON)) && r;
+    r = p && report_error_(b, expect(b, l + 1, PARENTHESIS_CLOSE_parser_, "Expected a ')'.")) && r;
+    r = p && expect(b, l + 1, SEMICOLON_parser_, "Expected a ';'.") && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
@@ -586,17 +595,18 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // HINT_ENUM PARENTHESIS_OPEN enum_hint_value (COMMA enum_hint_value)* PARENTHESIS_CLOSE
+  // HINT_ENUM <<expect PARENTHESIS_OPEN "Expected a '(' after 'hint_enum'.">> enum_hint_value (COMMA enum_hint_value)* <<expect PARENTHESIS_CLOSE "Expected a ')'.">>
   public static boolean enum_hint(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "enum_hint")) return false;
     if (!nextTokenIs(b, HINT_ENUM)) return false;
     boolean r, p;
     Marker m = enter_section_(b, l, _NONE_, ENUM_HINT, null);
-    r = consumeTokens(b, 1, HINT_ENUM, PARENTHESIS_OPEN);
+    r = consumeToken(b, HINT_ENUM);
     p = r; // pin = 1
-    r = r && report_error_(b, enum_hint_value(b, l + 1));
+    r = r && report_error_(b, expect(b, l + 1, PARENTHESIS_OPEN_parser_, "Expected a '(' after 'hint_enum'."));
+    r = p && report_error_(b, enum_hint_value(b, l + 1)) && r;
     r = p && report_error_(b, enum_hint_3(b, l + 1)) && r;
-    r = p && consumeToken(b, PARENTHESIS_CLOSE) && r;
+    r = p && expect(b, l + 1, PARENTHESIS_CLOSE_parser_, "Expected a ')'.") && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
@@ -639,7 +649,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   public static boolean equality_expr(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "equality_expr")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_, EQUALITY_EXPR, "<equality expr>");
+    Marker m = enter_section_(b, l, _NONE_, EQUALITY_EXPR, "<expression>");
     r = relational_expr(b, l + 1);
     r = r && equality_expr_1(b, l + 1);
     exit_section_(b, l, m, r, false, null);
@@ -672,8 +682,8 @@ public class GdsParser implements PsiParser, LightPsiParser {
   private static boolean equality_expr_1_0_0(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "equality_expr_1_0_0")) return false;
     boolean r;
-    r = consumeToken(b, OP_EQUAL);
-    if (!r) r = consumeToken(b, OP_NOT_EQUAL);
+    r = consumeTokenFast(b, OP_EQUAL);
+    if (!r) r = consumeTokenFast(b, OP_NOT_EQUAL);
     return r;
   }
 
@@ -689,7 +699,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // !CURLY_BRACKET_OPEN expression SEMICOLON
+  // !CURLY_BRACKET_OPEN expression <<expect SEMICOLON "Expected a ';'.">>
   public static boolean expression_statement(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "expression_statement")) return false;
     boolean r, p;
@@ -697,7 +707,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
     r = expression_statement_0(b, l + 1);
     r = r && expression(b, l + 1);
     p = r; // pin = 2
-    r = r && consumeToken(b, SEMICOLON);
+    r = r && expect(b, l + 1, SEMICOLON_parser_, "Expected a ';'.");
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
@@ -809,20 +819,22 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // CF_FOR PARENTHESIS_OPEN for_init? SEMICOLON for_condition? SEMICOLON for_iteration? PARENTHESIS_CLOSE statement_body
+  // CF_FOR <<expect PARENTHESIS_OPEN "Expected a '(' after 'for'.">> for_init? SEMICOLON for_condition? SEMICOLON for_iteration?
+  // 				  <<expect PARENTHESIS_CLOSE "Expected a ')'.">> statement_body
   public static boolean for_statement(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "for_statement")) return false;
     if (!nextTokenIs(b, CF_FOR)) return false;
     boolean r, p;
     Marker m = enter_section_(b, l, _NONE_, FOR_STATEMENT, null);
-    r = consumeTokens(b, 1, CF_FOR, PARENTHESIS_OPEN);
+    r = consumeToken(b, CF_FOR);
     p = r; // pin = 1
-    r = r && report_error_(b, for_statement_2(b, l + 1));
+    r = r && report_error_(b, expect(b, l + 1, PARENTHESIS_OPEN_parser_, "Expected a '(' after 'for'."));
+    r = p && report_error_(b, for_statement_2(b, l + 1)) && r;
     r = p && report_error_(b, consumeToken(b, SEMICOLON)) && r;
     r = p && report_error_(b, for_statement_4(b, l + 1)) && r;
     r = p && report_error_(b, consumeToken(b, SEMICOLON)) && r;
     r = p && report_error_(b, for_statement_6(b, l + 1)) && r;
-    r = p && report_error_(b, consumeToken(b, PARENTHESIS_CLOSE)) && r;
+    r = p && report_error_(b, expect(b, l + 1, PARENTHESIS_CLOSE_parser_, "Expected a ')'.")) && r;
     r = p && statement_body(b, l + 1) && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
@@ -850,7 +862,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // (function_name_ref | type) array_size? PARENTHESIS_OPEN argument_list PARENTHESIS_CLOSE
+  // (function_name_ref | type) array_size? PARENTHESIS_OPEN argument_list <<expect PARENTHESIS_CLOSE "Expected ',' or ')' after argument.">>
   public static boolean function_call(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "function_call")) return false;
     boolean r, p;
@@ -860,7 +872,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
     r = r && consumeToken(b, PARENTHESIS_OPEN);
     p = r; // pin = PARENTHESIS_OPEN
     r = r && report_error_(b, argument_list(b, l + 1));
-    r = p && consumeToken(b, PARENTHESIS_CLOSE) && r;
+    r = p && expect(b, l + 1, PARENTHESIS_CLOSE_parser_, "Expected ',' or ')' after argument.") && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
@@ -894,7 +906,8 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // (precision? type array_size?) function_name_decl PARENTHESIS_OPEN parameter_list? PARENTHESIS_CLOSE block
+  // (precision? type array_size?) function_name_decl PARENTHESIS_OPEN parameter_list? <<expect PARENTHESIS_CLOSE "Expected a ',' or ')'.">>
+  // 						 <<expectNext CURLY_BRACKET_OPEN "Expected a '{' to begin function.">> block
   public static boolean function_declaration(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "function_declaration")) return false;
     boolean r, p;
@@ -904,7 +917,8 @@ public class GdsParser implements PsiParser, LightPsiParser {
     r = r && consumeToken(b, PARENTHESIS_OPEN);
     p = r; // pin = 3
     r = r && report_error_(b, function_declaration_3(b, l + 1));
-    r = p && report_error_(b, consumeToken(b, PARENTHESIS_CLOSE)) && r;
+    r = p && report_error_(b, expect(b, l + 1, PARENTHESIS_CLOSE_parser_, "Expected a ',' or ')'.")) && r;
+    r = p && report_error_(b, expectNext(b, l + 1, CURLY_BRACKET_OPEN_parser_, "Expected a '{' to begin function.")) && r;
     r = p && block(b, l + 1) && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
@@ -1076,7 +1090,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
     r = hint(b, l + 1);
     p = r; // pin = 1
     r = r && hint_list_1(b, l + 1);
-    exit_section_(b, l, m, r, p, null);
+    exit_section_(b, l, m, r, p, GdsParser::hint_list_recover);
     return r || p;
   }
 
@@ -1104,32 +1118,19 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // COLON hint_list
-  public static boolean hint_section(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "hint_section")) return false;
-    boolean r, p;
-    Marker m = enter_section_(b, l, _NONE_, HINT_SECTION, "<hint section>");
-    r = consumeToken(b, COLON);
-    p = r; // pin = 1
-    r = r && hint_list(b, l + 1);
-    exit_section_(b, l, m, r, p, GdsParser::hint_section_recover);
-    return r || p;
-  }
-
-  /* ********************************************************** */
   // !(SEMICOLON | OP_ASSIGN)
-  static boolean hint_section_recover(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "hint_section_recover")) return false;
+  static boolean hint_list_recover(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "hint_list_recover")) return false;
     boolean r;
     Marker m = enter_section_(b, l, _NOT_);
-    r = !hint_section_recover_0(b, l + 1);
+    r = !hint_list_recover_0(b, l + 1);
     exit_section_(b, l, m, r, false, null);
     return r;
   }
 
   // SEMICOLON | OP_ASSIGN
-  private static boolean hint_section_recover_0(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "hint_section_recover_0")) return false;
+  private static boolean hint_list_recover_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "hint_list_recover_0")) return false;
     boolean r;
     r = consumeToken(b, SEMICOLON);
     if (!r) r = consumeToken(b, OP_ASSIGN);
@@ -1137,16 +1138,32 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // CF_IF PARENTHESIS_OPEN expression PARENTHESIS_CLOSE statement_body else_clause?
+  // COLON <<expectNext hint "Expected valid type hint after ':'.">> hint_list
+  public static boolean hint_section(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "hint_section")) return false;
+    if (!nextTokenIs(b, COLON)) return false;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _NONE_, HINT_SECTION, null);
+    r = consumeToken(b, COLON);
+    p = r; // pin = 1
+    r = r && report_error_(b, expectNext(b, l + 1, GdsParser::hint, "Expected valid type hint after ':'."));
+    r = p && hint_list(b, l + 1) && r;
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
+  }
+
+  /* ********************************************************** */
+  // CF_IF <<expect PARENTHESIS_OPEN "Expected a '(' after 'if'.">> expression <<expect PARENTHESIS_CLOSE "Expected a ')'.">> statement_body else_clause?
   public static boolean if_statement(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "if_statement")) return false;
     if (!nextTokenIs(b, CF_IF)) return false;
     boolean r, p;
     Marker m = enter_section_(b, l, _NONE_, IF_STATEMENT, null);
-    r = consumeTokens(b, 1, CF_IF, PARENTHESIS_OPEN);
+    r = consumeToken(b, CF_IF);
     p = r; // pin = 1
-    r = r && report_error_(b, expression(b, l + 1));
-    r = p && report_error_(b, consumeToken(b, PARENTHESIS_CLOSE)) && r;
+    r = r && report_error_(b, expect(b, l + 1, PARENTHESIS_OPEN_parser_, "Expected a '(' after 'if'."));
+    r = p && report_error_(b, expression(b, l + 1)) && r;
+    r = p && report_error_(b, expect(b, l + 1, PARENTHESIS_CLOSE_parser_, "Expected a ')'.")) && r;
     r = p && report_error_(b, statement_body(b, l + 1)) && r;
     r = p && if_statement_5(b, l + 1) && r;
     exit_section_(b, l, m, r, p, null);
@@ -1165,7 +1182,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   public static boolean initializer(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "initializer")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_, INITIALIZER, "<initializer>");
+    Marker m = enter_section_(b, l, _NONE_, INITIALIZER, "<expression>");
     r = initializer_0(b, l + 1);
     if (!r) r = expression(b, l + 1);
     exit_section_(b, l, m, r, false, null);
@@ -1243,17 +1260,19 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // HINT_INSTANCE_INDEX PARENTHESIS_OPEN (INT_CONSTANT | UINT_CONSTANT) PARENTHESIS_CLOSE
+  // HINT_INSTANCE_INDEX <<expect PARENTHESIS_OPEN "Expected a '(' after 'instance_index'.">> (INT_CONSTANT | UINT_CONSTANT) <<expect PARENTHESIS_CLOSE "Expected a ')'.">>
   public static boolean instance_index_hint(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "instance_index_hint")) return false;
     if (!nextTokenIs(b, HINT_INSTANCE_INDEX)) return false;
-    boolean r;
-    Marker m = enter_section_(b);
-    r = consumeTokens(b, 0, HINT_INSTANCE_INDEX, PARENTHESIS_OPEN);
-    r = r && instance_index_hint_2(b, l + 1);
-    r = r && consumeToken(b, PARENTHESIS_CLOSE);
-    exit_section_(b, m, INSTANCE_INDEX_HINT, r);
-    return r;
+    boolean r, p;
+    Marker m = enter_section_(b, l, _NONE_, INSTANCE_INDEX_HINT, null);
+    r = consumeToken(b, HINT_INSTANCE_INDEX);
+    p = r; // pin = 1
+    r = r && report_error_(b, expect(b, l + 1, PARENTHESIS_OPEN_parser_, "Expected a '(' after 'instance_index'."));
+    r = p && report_error_(b, instance_index_hint_2(b, l + 1)) && r;
+    r = p && expect(b, l + 1, PARENTHESIS_CLOSE_parser_, "Expected a ')'.") && r;
+    exit_section_(b, l, m, r, p, null);
+    return r || p;
   }
 
   // INT_CONSTANT | UINT_CONSTANT
@@ -1283,7 +1302,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   public static boolean item(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "item")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_, ITEM, "<item>");
+    Marker m = enter_section_(b, l, _NONE_, ITEM, "<declaration>");
     r = top_level_declaration(b, l + 1);
     exit_section_(b, l, m, r, false, null);
     return r;
@@ -1364,7 +1383,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // precision? <<structTypeNameOnSameLine>> type array_size? local_variable_declarator_list SEMICOLON
+  // precision? <<structTypeNameOnSameLine>> type array_size? local_variable_declarator_list <<expect SEMICOLON "Expected a ',' or ';'.">>
   public static boolean local_variable_declaration(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "local_variable_declaration")) return false;
     boolean r, p;
@@ -1375,7 +1394,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
     r = r && local_variable_declaration_3(b, l + 1);
     r = r && local_variable_declarator_list(b, l + 1);
     p = r; // pin = 5
-    r = r && consumeToken(b, SEMICOLON);
+    r = r && expect(b, l + 1, SEMICOLON_parser_, "Expected a ',' or ';'.");
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
@@ -1483,7 +1502,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   public static boolean logic_and_expr(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "logic_and_expr")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_, LOGIC_AND_EXPR, "<logic and expr>");
+    Marker m = enter_section_(b, l, _NONE_, LOGIC_AND_EXPR, "<expression>");
     r = bitwise_or_expr(b, l + 1);
     r = r && logic_and_expr_1(b, l + 1);
     exit_section_(b, l, m, r, false, null);
@@ -1506,7 +1525,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
     if (!recursion_guard_(b, l, "logic_and_expr_1_0")) return false;
     boolean r;
     Marker m = enter_section_(b);
-    r = consumeToken(b, OP_AND);
+    r = consumeTokenFast(b, OP_AND);
     r = r && bitwise_or_expr(b, l + 1);
     exit_section_(b, m, null, r);
     return r;
@@ -1517,7 +1536,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   public static boolean logic_or_expr(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "logic_or_expr")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_, LOGIC_OR_EXPR, "<logic or expr>");
+    Marker m = enter_section_(b, l, _NONE_, LOGIC_OR_EXPR, "<expression>");
     r = logic_and_expr(b, l + 1);
     r = r && logic_or_expr_1(b, l + 1);
     exit_section_(b, l, m, r, false, null);
@@ -1540,7 +1559,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
     if (!recursion_guard_(b, l, "logic_or_expr_1_0")) return false;
     boolean r;
     Marker m = enter_section_(b);
-    r = consumeToken(b, OP_OR);
+    r = consumeTokenFast(b, OP_OR);
     r = r && logic_and_expr(b, l + 1);
     exit_section_(b, m, null, r);
     return r;
@@ -1563,7 +1582,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   public static boolean multiplicative_expr(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "multiplicative_expr")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_, MULTIPLICATIVE_EXPR, "<multiplicative expr>");
+    Marker m = enter_section_(b, l, _NONE_, MULTIPLICATIVE_EXPR, "<expression>");
     r = unary_expr(b, l + 1);
     r = r && multiplicative_expr_1(b, l + 1);
     exit_section_(b, l, m, r, false, null);
@@ -1596,9 +1615,9 @@ public class GdsParser implements PsiParser, LightPsiParser {
   private static boolean multiplicative_expr_1_0_0(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "multiplicative_expr_1_0_0")) return false;
     boolean r;
-    r = consumeToken(b, OP_MUL);
-    if (!r) r = consumeToken(b, OP_DIV);
-    if (!r) r = consumeToken(b, OP_MOD);
+    r = consumeTokenFast(b, OP_MUL);
+    if (!r) r = consumeTokenFast(b, OP_DIV);
+    if (!r) r = consumeTokenFast(b, OP_MOD);
     return r;
   }
 
@@ -1686,8 +1705,10 @@ public class GdsParser implements PsiParser, LightPsiParser {
   private static boolean parameter_list_1_0_1(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "parameter_list_1_0_1")) return false;
     boolean r;
+    Marker m = enter_section_(b);
     r = parameter_list_1_0_1_0(b, l + 1);
     if (!r) r = parameter(b, l + 1);
+    exit_section_(b, m, null, r);
     return r;
   }
 
@@ -1702,13 +1723,22 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // !(PARENTHESIS_CLOSE)
+  // !(PARENTHESIS_CLOSE | CURLY_BRACKET_OPEN)
   static boolean parameter_list_recover(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "parameter_list_recover")) return false;
     boolean r;
     Marker m = enter_section_(b, l, _NOT_);
-    r = !consumeToken(b, PARENTHESIS_CLOSE);
+    r = !parameter_list_recover_0(b, l + 1);
     exit_section_(b, l, m, r, false, null);
+    return r;
+  }
+
+  // PARENTHESIS_CLOSE | CURLY_BRACKET_OPEN
+  private static boolean parameter_list_recover_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "parameter_list_recover_0")) return false;
+    boolean r;
+    r = consumeToken(b, PARENTHESIS_CLOSE);
+    if (!r) r = consumeToken(b, CURLY_BRACKET_OPEN);
     return r;
   }
 
@@ -1749,7 +1779,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   public static boolean postfix_expr(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "postfix_expr")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_, POSTFIX_EXPR, "<postfix expr>");
+    Marker m = enter_section_(b, l, _NONE_, POSTFIX_EXPR, "<expression>");
     r = primary(b, l + 1);
     r = r && postfix_expr_1(b, l + 1);
     r = r && postfix_expr_2(b, l + 1);
@@ -1785,7 +1815,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
     if (!recursion_guard_(b, l, "postfix_expr_1_0_0")) return false;
     boolean r;
     Marker m = enter_section_(b);
-    r = consumeToken(b, PERIOD);
+    r = consumeTokenFast(b, PERIOD);
     r = r && function_call(b, l + 1);
     exit_section_(b, m, null, r);
     return r;
@@ -1796,7 +1826,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
     if (!recursion_guard_(b, l, "postfix_expr_1_0_1")) return false;
     boolean r;
     Marker m = enter_section_(b);
-    r = consumeToken(b, PERIOD);
+    r = consumeTokenFast(b, PERIOD);
     r = r && struct_member_name_ref(b, l + 1);
     exit_section_(b, m, null, r);
     return r;
@@ -1807,7 +1837,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
     if (!recursion_guard_(b, l, "postfix_expr_1_0_2")) return false;
     boolean r;
     Marker m = enter_section_(b);
-    r = consumeToken(b, BRACKET_OPEN);
+    r = consumeTokenFast(b, BRACKET_OPEN);
     r = r && expression(b, l + 1);
     r = r && consumeToken(b, BRACKET_CLOSE);
     exit_section_(b, m, null, r);
@@ -1825,8 +1855,8 @@ public class GdsParser implements PsiParser, LightPsiParser {
   private static boolean postfix_expr_2_0(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "postfix_expr_2_0")) return false;
     boolean r;
-    r = consumeToken(b, OP_INCREMENT);
-    if (!r) r = consumeToken(b, OP_DECREMENT);
+    r = consumeTokenFast(b, OP_INCREMENT);
+    if (!r) r = consumeTokenFast(b, OP_DECREMENT);
     return r;
   }
 
@@ -1852,7 +1882,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   public static boolean primary(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "primary")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_, PRIMARY, "<primary>");
+    Marker m = enter_section_(b, l, _NONE_, PRIMARY, "<expression>");
     r = literal(b, l + 1);
     if (!r) r = function_call(b, l + 1);
     if (!r) r = variable_name_ref(b, l + 1);
@@ -1898,7 +1928,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   public static boolean primitive_type(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "primitive_type")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_, PRIMITIVE_TYPE, "<primitive type>");
+    Marker m = enter_section_(b, l, _NONE_, PRIMITIVE_TYPE, "<type>");
     r = consumeToken(b, TYPE_VOID);
     if (!r) r = consumeToken(b, TYPE_BOOL);
     if (!r) r = consumeToken(b, TYPE_BVEC2);
@@ -1924,7 +1954,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // uniform_qualifier UNIFORM
+  // uniform_qualifier <<expect UNIFORM "Expected a 'uniform' after '%s'.">>
   static boolean qualified_uniform_header(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "qualified_uniform_header")) return false;
     if (!nextTokenIs(b, "", GLOBAL, INSTANCE)) return false;
@@ -1932,25 +1962,27 @@ public class GdsParser implements PsiParser, LightPsiParser {
     Marker m = enter_section_(b, l, _NONE_);
     r = uniform_qualifier(b, l + 1);
     p = r; // pin = 1
-    r = r && consumeToken(b, UNIFORM);
+    r = r && expect(b, l + 1, UNIFORM_parser_, "Expected a 'uniform' after '%s'.");
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
 
   /* ********************************************************** */
-  // HINT_RANGE PARENTHESIS_OPEN expression COMMA expression (COMMA expression)? PARENTHESIS_CLOSE
+  // HINT_RANGE <<expect PARENTHESIS_OPEN "Expected a '(' after 'hint_range'.">> expression <<expect COMMA "Expected a ','.">> expression (COMMA expression)?
+  // 			   <<expect PARENTHESIS_CLOSE "Expected a ')'.">>
   public static boolean range_hint(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "range_hint")) return false;
     if (!nextTokenIs(b, HINT_RANGE)) return false;
     boolean r, p;
     Marker m = enter_section_(b, l, _NONE_, RANGE_HINT, null);
-    r = consumeTokens(b, 1, HINT_RANGE, PARENTHESIS_OPEN);
+    r = consumeToken(b, HINT_RANGE);
     p = r; // pin = 1
-    r = r && report_error_(b, expression(b, l + 1));
-    r = p && report_error_(b, consumeToken(b, COMMA)) && r;
+    r = r && report_error_(b, expect(b, l + 1, PARENTHESIS_OPEN_parser_, "Expected a '(' after 'hint_range'."));
+    r = p && report_error_(b, expression(b, l + 1)) && r;
+    r = p && report_error_(b, expect(b, l + 1, COMMA_parser_, "Expected a ','.")) && r;
     r = p && report_error_(b, expression(b, l + 1)) && r;
     r = p && report_error_(b, range_hint_5(b, l + 1)) && r;
-    r = p && consumeToken(b, PARENTHESIS_CLOSE) && r;
+    r = p && expect(b, l + 1, PARENTHESIS_CLOSE_parser_, "Expected a ')'.") && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
@@ -1979,7 +2011,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   public static boolean relational_expr(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "relational_expr")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_, RELATIONAL_EXPR, "<relational expr>");
+    Marker m = enter_section_(b, l, _NONE_, RELATIONAL_EXPR, "<expression>");
     r = shift_expr(b, l + 1);
     r = r && relational_expr_1(b, l + 1);
     exit_section_(b, l, m, r, false, null);
@@ -2012,15 +2044,15 @@ public class GdsParser implements PsiParser, LightPsiParser {
   private static boolean relational_expr_1_0_0(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "relational_expr_1_0_0")) return false;
     boolean r;
-    r = consumeToken(b, OP_LESS);
-    if (!r) r = consumeToken(b, OP_LESS_EQUAL);
-    if (!r) r = consumeToken(b, OP_GREATER);
-    if (!r) r = consumeToken(b, OP_GREATER_EQUAL);
+    r = consumeTokenFast(b, OP_LESS);
+    if (!r) r = consumeTokenFast(b, OP_LESS_EQUAL);
+    if (!r) r = consumeTokenFast(b, OP_GREATER);
+    if (!r) r = consumeTokenFast(b, OP_GREATER_EQUAL);
     return r;
   }
 
   /* ********************************************************** */
-  // RENDER_MODE render_mode_declarator_list SEMICOLON
+  // RENDER_MODE <<expectNext IDENTIFIER "Expected an identifier for render mode.">> render_mode_declarator_list SEMICOLON
   public static boolean render_mode_declaration(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "render_mode_declaration")) return false;
     if (!nextTokenIs(b, RENDER_MODE)) return false;
@@ -2028,14 +2060,15 @@ public class GdsParser implements PsiParser, LightPsiParser {
     Marker m = enter_section_(b, l, _NONE_, RENDER_MODE_DECLARATION, null);
     r = consumeToken(b, RENDER_MODE);
     p = r; // pin = 1
-    r = r && report_error_(b, render_mode_declarator_list(b, l + 1));
+    r = r && report_error_(b, expectNext(b, l + 1, IDENTIFIER_parser_, "Expected an identifier for render mode."));
+    r = p && report_error_(b, render_mode_declarator_list(b, l + 1)) && r;
     r = p && consumeToken(b, SEMICOLON) && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
 
   /* ********************************************************** */
-  // render_mode_name (COMMA render_mode_name)*
+  // render_mode_name (COMMA <<expectNext IDENTIFIER "Expected an identifier for render mode.">> render_mode_name)*
   public static boolean render_mode_declarator_list(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "render_mode_declarator_list")) return false;
     if (!nextTokenIs(b, IDENTIFIER)) return false;
@@ -2048,7 +2081,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
     return r || p;
   }
 
-  // (COMMA render_mode_name)*
+  // (COMMA <<expectNext IDENTIFIER "Expected an identifier for render mode.">> render_mode_name)*
   private static boolean render_mode_declarator_list_1(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "render_mode_declarator_list_1")) return false;
     while (true) {
@@ -2059,14 +2092,15 @@ public class GdsParser implements PsiParser, LightPsiParser {
     return true;
   }
 
-  // COMMA render_mode_name
+  // COMMA <<expectNext IDENTIFIER "Expected an identifier for render mode.">> render_mode_name
   private static boolean render_mode_declarator_list_1_0(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "render_mode_declarator_list_1_0")) return false;
     boolean r, p;
     Marker m = enter_section_(b, l, _NONE_);
     r = consumeToken(b, COMMA);
     p = r; // pin = 1
-    r = r && render_mode_name(b, l + 1);
+    r = r && report_error_(b, expectNext(b, l + 1, IDENTIFIER_parser_, "Expected an identifier for render mode."));
+    r = p && render_mode_name(b, l + 1) && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
@@ -2084,7 +2118,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // CF_RETURN expression? SEMICOLON
+  // CF_RETURN expression? <<expect SEMICOLON "Expected a ';' after 'return'.">>
   public static boolean return_statement(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "return_statement")) return false;
     if (!nextTokenIs(b, CF_RETURN)) return false;
@@ -2093,7 +2127,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
     r = consumeToken(b, CF_RETURN);
     p = r; // pin = 1
     r = r && report_error_(b, return_statement_1(b, l + 1));
-    r = p && consumeToken(b, SEMICOLON) && r;
+    r = p && expect(b, l + 1, SEMICOLON_parser_, "Expected a ';' after 'return'.") && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
@@ -2106,7 +2140,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // SHADER_TYPE shader_type_name SEMICOLON
+  // SHADER_TYPE <<expectShaderTypeName>> shader_type_name <<expect SEMICOLON "Expected a ';' after 'shader_type %s'.">>
   public static boolean shader_type_declaration(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "shader_type_declaration")) return false;
     if (!nextTokenIs(b, SHADER_TYPE)) return false;
@@ -2114,8 +2148,9 @@ public class GdsParser implements PsiParser, LightPsiParser {
     Marker m = enter_section_(b, l, _NONE_, SHADER_TYPE_DECLARATION, null);
     r = consumeToken(b, SHADER_TYPE);
     p = r; // pin = 1
-    r = r && report_error_(b, shader_type_name(b, l + 1));
-    r = p && consumeToken(b, SEMICOLON) && r;
+    r = r && report_error_(b, expectShaderTypeName(b, l + 1));
+    r = p && report_error_(b, shader_type_name(b, l + 1)) && r;
+    r = p && expect(b, l + 1, SEMICOLON_parser_, "Expected a ';' after 'shader_type %s'.") && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
@@ -2137,7 +2172,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   public static boolean shift_expr(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "shift_expr")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_, SHIFT_EXPR, "<shift expr>");
+    Marker m = enter_section_(b, l, _NONE_, SHIFT_EXPR, "<expression>");
     r = additive_expr(b, l + 1);
     r = r && shift_expr_1(b, l + 1);
     exit_section_(b, l, m, r, false, null);
@@ -2170,8 +2205,8 @@ public class GdsParser implements PsiParser, LightPsiParser {
   private static boolean shift_expr_1_0_0(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "shift_expr_1_0_0")) return false;
     boolean r;
-    r = consumeToken(b, OP_SHIFT_LEFT);
-    if (!r) r = consumeToken(b, OP_SHIFT_RIGHT);
+    r = consumeTokenFast(b, OP_SHIFT_LEFT);
+    if (!r) r = consumeTokenFast(b, OP_SHIFT_RIGHT);
     return r;
   }
 
@@ -2187,14 +2222,14 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // (CF_BREAK | CF_CONTINUE | CF_DISCARD) SEMICOLON
+  // (CF_BREAK | CF_CONTINUE | CF_DISCARD) <<expect SEMICOLON "Expected a ';' after '%s'.">>
   public static boolean simple_statement(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "simple_statement")) return false;
     boolean r, p;
     Marker m = enter_section_(b, l, _NONE_, SIMPLE_STATEMENT, "<simple statement>");
     r = simple_statement_0(b, l + 1);
     p = r; // pin = 1
-    r = r && consumeToken(b, SEMICOLON);
+    r = r && expect(b, l + 1, SEMICOLON_parser_, "Expected a ';' after '%s'.");
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
@@ -2240,7 +2275,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   public static boolean statement_body(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "statement_body")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_, STATEMENT_BODY, "<statement body>");
+    Marker m = enter_section_(b, l, _NONE_, STATEMENT_BODY, "<statement>");
     r = statement(b, l + 1);
     if (!r) r = block(b, l + 1);
     exit_section_(b, l, m, r, false, null);
@@ -2335,7 +2370,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // STENCIL_MODE stencil_mode_declarator_list SEMICOLON
+  // STENCIL_MODE <<expectNext stencil_mode_name "Expected an identifier for stencil mode.">> stencil_mode_declarator_list SEMICOLON
   public static boolean stencil_mode_declaration(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "stencil_mode_declaration")) return false;
     if (!nextTokenIs(b, STENCIL_MODE)) return false;
@@ -2343,14 +2378,15 @@ public class GdsParser implements PsiParser, LightPsiParser {
     Marker m = enter_section_(b, l, _NONE_, STENCIL_MODE_DECLARATION, null);
     r = consumeToken(b, STENCIL_MODE);
     p = r; // pin = 1
-    r = r && report_error_(b, stencil_mode_declarator_list(b, l + 1));
+    r = r && report_error_(b, expectNext(b, l + 1, GdsParser::stencil_mode_name, "Expected an identifier for stencil mode."));
+    r = p && report_error_(b, stencil_mode_declarator_list(b, l + 1)) && r;
     r = p && consumeToken(b, SEMICOLON) && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
 
   /* ********************************************************** */
-  // stencil_mode_name (COMMA stencil_mode_name)*
+  // stencil_mode_name (COMMA <<expectNext stencil_mode_name "Expected an identifier for stencil mode.">> stencil_mode_name)*
   public static boolean stencil_mode_declarator_list(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "stencil_mode_declarator_list")) return false;
     if (!nextTokenIs(b, "<stencil mode declarator list>", IDENTIFIER, INT_CONSTANT)) return false;
@@ -2363,7 +2399,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
     return r || p;
   }
 
-  // (COMMA stencil_mode_name)*
+  // (COMMA <<expectNext stencil_mode_name "Expected an identifier for stencil mode.">> stencil_mode_name)*
   private static boolean stencil_mode_declarator_list_1(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "stencil_mode_declarator_list_1")) return false;
     while (true) {
@@ -2374,14 +2410,15 @@ public class GdsParser implements PsiParser, LightPsiParser {
     return true;
   }
 
-  // COMMA stencil_mode_name
+  // COMMA <<expectNext stencil_mode_name "Expected an identifier for stencil mode.">> stencil_mode_name
   private static boolean stencil_mode_declarator_list_1_0(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "stencil_mode_declarator_list_1_0")) return false;
     boolean r, p;
     Marker m = enter_section_(b, l, _NONE_);
     r = consumeToken(b, COMMA);
     p = r; // pin = 1
-    r = r && stencil_mode_name(b, l + 1);
+    r = r && report_error_(b, expectNext(b, l + 1, GdsParser::stencil_mode_name, "Expected an identifier for stencil mode."));
+    r = p && stencil_mode_name(b, l + 1) && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
@@ -2415,7 +2452,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // STRUCT struct_name_decl struct_block SEMICOLON
+  // STRUCT struct_name_decl <<expectNext CURLY_BRACKET_OPEN "Expected a '{'.">> struct_block <<expect SEMICOLON "Expected a ';'.">>
   public static boolean struct_declaration(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "struct_declaration")) return false;
     if (!nextTokenIs(b, STRUCT)) return false;
@@ -2424,14 +2461,16 @@ public class GdsParser implements PsiParser, LightPsiParser {
     r = consumeToken(b, STRUCT);
     p = r; // pin = 1
     r = r && report_error_(b, struct_name_decl(b, l + 1));
+    r = p && report_error_(b, expectNext(b, l + 1, CURLY_BRACKET_OPEN_parser_, "Expected a '{'.")) && r;
     r = p && report_error_(b, struct_block(b, l + 1)) && r;
-    r = p && consumeToken(b, SEMICOLON) && r;
+    r = p && expect(b, l + 1, SEMICOLON_parser_, "Expected a ';'.") && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
 
   /* ********************************************************** */
-  // precision? type array_size? struct_member_declarator (COMMA struct_member_declarator)* SEMICOLON
+  // precision? type array_size? <<expectNext IDENTIFIER "Expected an identifier or '['.">> struct_member_declarator (COMMA struct_member_declarator)*
+  // 				  <<expect SEMICOLON "Expected a ',' or ';'.">>
   public static boolean struct_member(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "struct_member")) return false;
     boolean r, p;
@@ -2440,9 +2479,10 @@ public class GdsParser implements PsiParser, LightPsiParser {
     r = r && type(b, l + 1);
     p = r; // pin = 2
     r = r && report_error_(b, struct_member_2(b, l + 1));
+    r = p && report_error_(b, expectNext(b, l + 1, IDENTIFIER_parser_, "Expected an identifier or '['.")) && r;
     r = p && report_error_(b, struct_member_declarator(b, l + 1)) && r;
-    r = p && report_error_(b, struct_member_4(b, l + 1)) && r;
-    r = p && consumeToken(b, SEMICOLON) && r;
+    r = p && report_error_(b, struct_member_5(b, l + 1)) && r;
+    r = p && expect(b, l + 1, SEMICOLON_parser_, "Expected a ',' or ';'.") && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
@@ -2462,19 +2502,19 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   // (COMMA struct_member_declarator)*
-  private static boolean struct_member_4(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "struct_member_4")) return false;
+  private static boolean struct_member_5(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "struct_member_5")) return false;
     while (true) {
       int c = current_position_(b);
-      if (!struct_member_4_0(b, l + 1)) break;
-      if (!empty_element_parsed_guard_(b, "struct_member_4", c)) break;
+      if (!struct_member_5_0(b, l + 1)) break;
+      if (!empty_element_parsed_guard_(b, "struct_member_5", c)) break;
     }
     return true;
   }
 
   // COMMA struct_member_declarator
-  private static boolean struct_member_4_0(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "struct_member_4_0")) return false;
+  private static boolean struct_member_5_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "struct_member_5_0")) return false;
     boolean r;
     Marker m = enter_section_(b);
     r = consumeToken(b, COMMA);
@@ -2672,16 +2712,19 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // CF_SWITCH PARENTHESIS_OPEN expression PARENTHESIS_CLOSE switch_block
+  // CF_SWITCH <<expect PARENTHESIS_OPEN "Expected a '(' after 'switch'.">> expression <<expect PARENTHESIS_CLOSE "Expected a ')'.">>
+  // 					 <<expectNext CURLY_BRACKET_OPEN "Expected a '{' after 'switch'.">> switch_block
   public static boolean switch_statement(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "switch_statement")) return false;
     if (!nextTokenIs(b, CF_SWITCH)) return false;
     boolean r, p;
     Marker m = enter_section_(b, l, _NONE_, SWITCH_STATEMENT, null);
-    r = consumeTokens(b, 1, CF_SWITCH, PARENTHESIS_OPEN);
+    r = consumeToken(b, CF_SWITCH);
     p = r; // pin = 1
-    r = r && report_error_(b, expression(b, l + 1));
-    r = p && report_error_(b, consumeToken(b, PARENTHESIS_CLOSE)) && r;
+    r = r && report_error_(b, expect(b, l + 1, PARENTHESIS_OPEN_parser_, "Expected a '(' after 'switch'."));
+    r = p && report_error_(b, expression(b, l + 1)) && r;
+    r = p && report_error_(b, expect(b, l + 1, PARENTHESIS_CLOSE_parser_, "Expected a ')'.")) && r;
+    r = p && report_error_(b, expectNext(b, l + 1, CURLY_BRACKET_OPEN_parser_, "Expected a '{' after 'switch'.")) && r;
     r = p && switch_block(b, l + 1) && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
@@ -2700,7 +2743,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   public static boolean top_level_declaration(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "top_level_declaration")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_, TOP_LEVEL_DECLARATION, "<top level declaration>");
+    Marker m = enter_section_(b, l, _NONE_, TOP_LEVEL_DECLARATION, "<declaration>");
     r = shader_type_declaration(b, l + 1);
     if (!r) r = render_mode_declaration(b, l + 1);
     if (!r) r = stencil_mode_declaration(b, l + 1);
@@ -2756,7 +2799,7 @@ public class GdsParser implements PsiParser, LightPsiParser {
   public static boolean unary_expr(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "unary_expr")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _COLLAPSE_, UNARY_EXPR, "<unary expr>");
+    Marker m = enter_section_(b, l, _COLLAPSE_, UNARY_EXPR, "<expression>");
     r = unary_expr_0(b, l + 1);
     if (!r) r = unary_expr_1(b, l + 1);
     exit_section_(b, l, m, r, false, null);
@@ -2778,10 +2821,10 @@ public class GdsParser implements PsiParser, LightPsiParser {
   private static boolean unary_expr_0_0(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "unary_expr_0_0")) return false;
     boolean r;
-    r = consumeToken(b, OP_NOT);
-    if (!r) r = consumeToken(b, OP_BIT_INVERT);
-    if (!r) r = consumeToken(b, OP_ADD);
-    if (!r) r = consumeToken(b, OP_SUB);
+    r = consumeTokenFast(b, OP_NOT);
+    if (!r) r = consumeTokenFast(b, OP_BIT_INVERT);
+    if (!r) r = consumeTokenFast(b, OP_ADD);
+    if (!r) r = consumeTokenFast(b, OP_SUB);
     return r;
   }
 
@@ -2807,13 +2850,14 @@ public class GdsParser implements PsiParser, LightPsiParser {
   private static boolean unary_expr_1_0_0(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "unary_expr_1_0_0")) return false;
     boolean r;
-    r = consumeToken(b, OP_INCREMENT);
-    if (!r) r = consumeToken(b, OP_DECREMENT);
+    r = consumeTokenFast(b, OP_INCREMENT);
+    if (!r) r = consumeTokenFast(b, OP_DECREMENT);
     return r;
   }
 
   /* ********************************************************** */
-  // uniform_header precision? type array_size? variable_name_decl array_size? hint_section? (OP_ASSIGN expression)? SEMICOLON
+  // uniform_header precision? <<expectNext type "Expected data type.">> type array_size? <<expectNext IDENTIFIER "Expected an identifier or '['.">> variable_name_decl array_size? hint_section?
+  // 						(OP_ASSIGN expression)? <<expect SEMICOLON "Expected a ';'.">>
   public static boolean uniform_declaration(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "uniform_declaration")) return false;
     boolean r, p;
@@ -2821,13 +2865,15 @@ public class GdsParser implements PsiParser, LightPsiParser {
     r = uniform_header(b, l + 1);
     p = r; // pin = 1
     r = r && report_error_(b, uniform_declaration_1(b, l + 1));
+    r = p && report_error_(b, expectNext(b, l + 1, GdsParser::type, "Expected data type.")) && r;
     r = p && report_error_(b, type(b, l + 1)) && r;
-    r = p && report_error_(b, uniform_declaration_3(b, l + 1)) && r;
+    r = p && report_error_(b, uniform_declaration_4(b, l + 1)) && r;
+    r = p && report_error_(b, expectNext(b, l + 1, IDENTIFIER_parser_, "Expected an identifier or '['.")) && r;
     r = p && report_error_(b, variable_name_decl(b, l + 1)) && r;
-    r = p && report_error_(b, uniform_declaration_5(b, l + 1)) && r;
-    r = p && report_error_(b, uniform_declaration_6(b, l + 1)) && r;
     r = p && report_error_(b, uniform_declaration_7(b, l + 1)) && r;
-    r = p && consumeToken(b, SEMICOLON) && r;
+    r = p && report_error_(b, uniform_declaration_8(b, l + 1)) && r;
+    r = p && report_error_(b, uniform_declaration_9(b, l + 1)) && r;
+    r = p && expect(b, l + 1, SEMICOLON_parser_, "Expected a ';'.") && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
@@ -2840,36 +2886,36 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   // array_size?
-  private static boolean uniform_declaration_3(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "uniform_declaration_3")) return false;
+  private static boolean uniform_declaration_4(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "uniform_declaration_4")) return false;
     array_size(b, l + 1);
     return true;
   }
 
   // array_size?
-  private static boolean uniform_declaration_5(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "uniform_declaration_5")) return false;
+  private static boolean uniform_declaration_7(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "uniform_declaration_7")) return false;
     array_size(b, l + 1);
     return true;
   }
 
   // hint_section?
-  private static boolean uniform_declaration_6(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "uniform_declaration_6")) return false;
+  private static boolean uniform_declaration_8(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "uniform_declaration_8")) return false;
     hint_section(b, l + 1);
     return true;
   }
 
   // (OP_ASSIGN expression)?
-  private static boolean uniform_declaration_7(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "uniform_declaration_7")) return false;
-    uniform_declaration_7_0(b, l + 1);
+  private static boolean uniform_declaration_9(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "uniform_declaration_9")) return false;
+    uniform_declaration_9_0(b, l + 1);
     return true;
   }
 
   // OP_ASSIGN expression
-  private static boolean uniform_declaration_7_0(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "uniform_declaration_7_0")) return false;
+  private static boolean uniform_declaration_9_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "uniform_declaration_9_0")) return false;
     boolean r;
     Marker m = enter_section_(b);
     r = consumeToken(b, OP_ASSIGN);
@@ -2985,7 +3031,8 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // VARYING interpolation_qualifier? precision? type array_size? variable_name_decl array_size? SEMICOLON
+  // VARYING interpolation_qualifier? precision? <<expectNext type "Expected data type.">> type array_size? <<expectNext IDENTIFIER "Expected an identifier or '['.">> variable_name_decl array_size?
+  // 						<<expect SEMICOLON "Expected a ';'.">>
   public static boolean varying_declaration(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "varying_declaration")) return false;
     if (!nextTokenIs(b, VARYING)) return false;
@@ -2995,11 +3042,13 @@ public class GdsParser implements PsiParser, LightPsiParser {
     p = r; // pin = 1
     r = r && report_error_(b, varying_declaration_1(b, l + 1));
     r = p && report_error_(b, varying_declaration_2(b, l + 1)) && r;
+    r = p && report_error_(b, expectNext(b, l + 1, GdsParser::type, "Expected data type.")) && r;
     r = p && report_error_(b, type(b, l + 1)) && r;
-    r = p && report_error_(b, varying_declaration_4(b, l + 1)) && r;
+    r = p && report_error_(b, varying_declaration_5(b, l + 1)) && r;
+    r = p && report_error_(b, expectNext(b, l + 1, IDENTIFIER_parser_, "Expected an identifier or '['.")) && r;
     r = p && report_error_(b, variable_name_decl(b, l + 1)) && r;
-    r = p && report_error_(b, varying_declaration_6(b, l + 1)) && r;
-    r = p && consumeToken(b, SEMICOLON) && r;
+    r = p && report_error_(b, varying_declaration_8(b, l + 1)) && r;
+    r = p && expect(b, l + 1, SEMICOLON_parser_, "Expected a ';'.") && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
@@ -3019,33 +3068,44 @@ public class GdsParser implements PsiParser, LightPsiParser {
   }
 
   // array_size?
-  private static boolean varying_declaration_4(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "varying_declaration_4")) return false;
+  private static boolean varying_declaration_5(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "varying_declaration_5")) return false;
     array_size(b, l + 1);
     return true;
   }
 
   // array_size?
-  private static boolean varying_declaration_6(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "varying_declaration_6")) return false;
+  private static boolean varying_declaration_8(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "varying_declaration_8")) return false;
     array_size(b, l + 1);
     return true;
   }
 
   /* ********************************************************** */
-  // CF_WHILE PARENTHESIS_OPEN expression PARENTHESIS_CLOSE statement_body
+  // CF_WHILE <<expect PARENTHESIS_OPEN "Expected a '(' after 'while'.">> expression <<expect PARENTHESIS_CLOSE "Expected a ')'.">> statement_body
   public static boolean while_statement(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "while_statement")) return false;
     if (!nextTokenIs(b, CF_WHILE)) return false;
     boolean r, p;
     Marker m = enter_section_(b, l, _NONE_, WHILE_STATEMENT, null);
-    r = consumeTokens(b, 1, CF_WHILE, PARENTHESIS_OPEN);
+    r = consumeToken(b, CF_WHILE);
     p = r; // pin = 1
-    r = r && report_error_(b, expression(b, l + 1));
-    r = p && report_error_(b, consumeToken(b, PARENTHESIS_CLOSE)) && r;
+    r = r && report_error_(b, expect(b, l + 1, PARENTHESIS_OPEN_parser_, "Expected a '(' after 'while'."));
+    r = p && report_error_(b, expression(b, l + 1)) && r;
+    r = p && report_error_(b, expect(b, l + 1, PARENTHESIS_CLOSE_parser_, "Expected a ')'.")) && r;
     r = p && statement_body(b, l + 1) && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
   }
 
+  static final Parser CF_WHILE_parser_ = (b, l) -> consumeToken(b, CF_WHILE);
+  static final Parser COLON_parser_ = (b, l) -> consumeToken(b, COLON);
+  static final Parser COMMA_parser_ = (b, l) -> consumeToken(b, COMMA);
+  static final Parser CURLY_BRACKET_OPEN_parser_ = (b, l) -> consumeToken(b, CURLY_BRACKET_OPEN);
+  static final Parser IDENTIFIER_parser_ = (b, l) -> consumeToken(b, IDENTIFIER);
+  static final Parser OP_ASSIGN_parser_ = (b, l) -> consumeToken(b, OP_ASSIGN);
+  static final Parser PARENTHESIS_CLOSE_parser_ = (b, l) -> consumeToken(b, PARENTHESIS_CLOSE);
+  static final Parser PARENTHESIS_OPEN_parser_ = (b, l) -> consumeToken(b, PARENTHESIS_OPEN);
+  static final Parser SEMICOLON_parser_ = (b, l) -> consumeToken(b, SEMICOLON);
+  static final Parser UNIFORM_parser_ = (b, l) -> consumeToken(b, UNIFORM);
 }

@@ -28,9 +28,9 @@ public class GdsCaseClauseImpl extends ASTWrapperPsiElement implements GdsCaseCl
   }
 
   @Override
-  @NotNull
+  @Nullable
   public GdsCaseBody getCaseBody() {
-    return findNotNullChildByClass(GdsCaseBody.class);
+    return findChildByClass(GdsCaseBody.class);
   }
 
   @Override

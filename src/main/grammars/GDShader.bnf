@@ -14,7 +14,15 @@
   tokenTypeClass="kr.jaehoyi.gdshader.psi.GdsTokenType"
   
   psiImplUtilClass="kr.jaehoyi.gdshader.psi.impl.GdsPsiImplUtil"
-  
+
+  // Error messages list what may come next. Operators that could continue an expression are left out,
+  // and rule names are shown as the words a user would use.
+  consumeTokenMethod(".*_expr|assignment_operator")="consumeTokenFast"
+  name(".*_expr|primary|initializer")="expression"
+  name("statement|statement_body")="statement"
+  name("primitive_type")="type"
+  name("item|top_level_declaration")="declaration"
+
   tokens=[
   	UNTERMINATED_STRING_CONSTANT = "Unterminated string"
   	LINE_COMMENT = "Line comment"
@@ -208,26 +216,26 @@ top_level_declaration ::= shader_type_declaration
 		    		    | struct_declaration
 
 // Shader Type Declaration
-shader_type_declaration ::= SHADER_TYPE shader_type_name SEMICOLON
+shader_type_declaration ::= SHADER_TYPE <<expectShaderTypeName>> shader_type_name <<expect SEMICOLON "Expected a ';' after 'shader_type %s'.">>
 {
 	pin=1
 }
 shader_type_name ::= IDENTIFIER
 
 // Render Mode Declaration
-render_mode_declaration ::= RENDER_MODE render_mode_declarator_list SEMICOLON
+render_mode_declaration ::= RENDER_MODE <<expectNext IDENTIFIER "Expected an identifier for render mode.">> render_mode_declarator_list SEMICOLON
 {
 	pin=1
 }
-render_mode_declarator_list ::= render_mode_name (COMMA render_mode_name)* { pin(".*")=1 }
+render_mode_declarator_list ::= render_mode_name (COMMA <<expectNext IDENTIFIER "Expected an identifier for render mode.">> render_mode_name)* { pin(".*")=1 }
 render_mode_name ::= IDENTIFIER
 
 // Stencil Mode Declaration
-stencil_mode_declaration ::= STENCIL_MODE stencil_mode_declarator_list SEMICOLON
+stencil_mode_declaration ::= STENCIL_MODE <<expectNext stencil_mode_name "Expected an identifier for stencil mode.">> stencil_mode_declarator_list SEMICOLON
 {
 	pin=1
 }
-stencil_mode_declarator_list ::= stencil_mode_name (COMMA stencil_mode_name)* { pin(".*")=1 }
+stencil_mode_declarator_list ::= stencil_mode_name (COMMA <<expectNext stencil_mode_name "Expected an identifier for stencil mode.">> stencil_mode_name)* { pin(".*")=1 }
 stencil_mode_name ::= IDENTIFIER | INT_CONSTANT
 
 // Uniform Group Declaration
@@ -238,26 +246,31 @@ uniform_group_declaration ::= UNIFORM_GROUP uniform_group_name? (PERIOD uniform_
 uniform_group_name ::= IDENTIFIER
 
 // Uniform Declaration
-uniform_declaration ::= uniform_header precision? type array_size? variable_name_decl array_size? hint_section? (OP_ASSIGN expression)? SEMICOLON
+uniform_declaration ::= uniform_header precision? <<expectNext type "Expected data type.">> type array_size? <<expectNext IDENTIFIER "Expected an identifier or '['.">> variable_name_decl array_size? hint_section?
+						(OP_ASSIGN expression)? <<expect SEMICOLON "Expected a ';'.">>
 {
 	pin=1
 }
 
 uniform_header ::= qualified_uniform_header | UNIFORM
-private qualified_uniform_header ::= uniform_qualifier UNIFORM
+private qualified_uniform_header ::= uniform_qualifier <<expect UNIFORM "Expected a 'uniform' after '%s'.">>
 {
 	pin=1
 }
 uniform_qualifier ::= GLOBAL | INSTANCE
 
-hint_section ::= COLON hint_list
+hint_section ::= COLON <<expectNext hint "Expected valid type hint after ':'.">> hint_list
 {
 	pin=1
-	recoverWhile=hint_section_recover
 }
-private hint_section_recover ::= !(SEMICOLON | OP_ASSIGN)
 
-hint_list ::= hint (COMMA hint)* { pin(".*")=1 }
+// Recovering here rather than in hint_section, which would also run when there is no ':' and swallow the next token.
+hint_list ::= hint (COMMA hint)*
+{
+	pin(".*")=1
+	recoverWhile=hint_list_recover
+}
+private hint_list_recover ::= !(SEMICOLON | OP_ASSIGN)
 
 hint ::= simple_hint
 	   | range_hint
@@ -266,13 +279,17 @@ hint ::= simple_hint
 	   | macro_invocation
 
 simple_hint ::= hint_identifier
-range_hint ::= HINT_RANGE PARENTHESIS_OPEN expression COMMA expression (COMMA expression)? PARENTHESIS_CLOSE { pin(".*")=1 }
-enum_hint ::= HINT_ENUM PARENTHESIS_OPEN enum_hint_value (COMMA enum_hint_value)* PARENTHESIS_CLOSE { pin(".*")=1 }
+range_hint ::= HINT_RANGE <<expect PARENTHESIS_OPEN "Expected a '(' after 'hint_range'.">> expression <<expect COMMA "Expected a ','.">> expression (COMMA expression)?
+			   <<expect PARENTHESIS_CLOSE "Expected a ')'.">> { pin(".*")=1 }
+enum_hint ::= HINT_ENUM <<expect PARENTHESIS_OPEN "Expected a '(' after 'hint_enum'.">> enum_hint_value (COMMA enum_hint_value)* <<expect PARENTHESIS_CLOSE "Expected a ')'.">> { pin(".*")=1 }
 private enum_hint_value ::= STRING_CONSTANT | macro_invocation
 
 // A macro standing in for one or more items of a comma-separated list. GdsMacroExpansion re-parses its body as those items.
 macro_invocation ::= function_call | variable_name_ref
-instance_index_hint ::= HINT_INSTANCE_INDEX PARENTHESIS_OPEN (INT_CONSTANT | UINT_CONSTANT) PARENTHESIS_CLOSE
+instance_index_hint ::= HINT_INSTANCE_INDEX <<expect PARENTHESIS_OPEN "Expected a '(' after 'instance_index'.">> (INT_CONSTANT | UINT_CONSTANT) <<expect PARENTHESIS_CLOSE "Expected a ')'.">>
+{
+	pin=1
+}
 
 hint_identifier ::= HINT_DEFAULT_WHITE_TEXTURE
 			      | HINT_DEFAULT_BLACK_TEXTURE
@@ -306,26 +323,28 @@ hint_identifier ::= HINT_DEFAULT_WHITE_TEXTURE
 			      | HINT_NO_EDITOR
 
 // Constant Declaration
-constant_declaration ::= CONST precision? type array_size? constant_declarator_list SEMICOLON
+constant_declaration ::= CONST precision? <<expectNext type "Expected data type.">> type array_size? <<expectNext IDENTIFIER "Expected an identifier or '[' after type.">> constant_declarator_list
+						 <<expect SEMICOLON "Expected a ',' or ';'.">>
 {
 	pin=1
 }
 
 constant_declarator_list ::= constant_declarator (COMMA constant_declarator)* { pin(".*")=1 }
-constant_declarator ::= variable_name_decl array_size? OP_ASSIGN precision? initializer
+constant_declarator ::= variable_name_decl array_size? <<expect OP_ASSIGN "Expected initialization of constant.">> precision? initializer
 {
 	pin=1
 }
 
 // Varying Declaration
-varying_declaration ::= VARYING interpolation_qualifier? precision? type array_size? variable_name_decl array_size? SEMICOLON
+varying_declaration ::= VARYING interpolation_qualifier? precision? <<expectNext type "Expected data type.">> type array_size? <<expectNext IDENTIFIER "Expected an identifier or '['.">> variable_name_decl array_size?
+						<<expect SEMICOLON "Expected a ';'.">>
 {
 	pin=1
 }
 interpolation_qualifier ::= INTERPOLATION_FLAT | INTERPOLATION_SMOOTH
 
 // Local Variable Declaration
-local_variable_declaration ::= precision? <<structTypeNameOnSameLine>> type array_size? local_variable_declarator_list SEMICOLON {
+local_variable_declaration ::= precision? <<structTypeNameOnSameLine>> type array_size? local_variable_declarator_list <<expect SEMICOLON "Expected a ',' or ';'.">> {
 	pin=5
 }
 
@@ -347,7 +366,8 @@ initializer_list ::= CURLY_BRACKET_OPEN expression (COMMA expression)* CURLY_BRA
 array_size ::= BRACKET_OPEN expression? BRACKET_CLOSE
        
 // Function Declaration
-function_declaration ::= (precision? type array_size?) function_name_decl PARENTHESIS_OPEN parameter_list? PARENTHESIS_CLOSE block
+function_declaration ::= (precision? type array_size?) function_name_decl PARENTHESIS_OPEN parameter_list? <<expect PARENTHESIS_CLOSE "Expected a ',' or ')'.">>
+						 <<expectNext CURLY_BRACKET_OPEN "Expected a '{' to begin function.">> block
 {
 	pin=3
 }
@@ -363,7 +383,8 @@ parameter_list ::= parameter (COMMA (&PARENTHESIS_CLOSE | parameter))*
 	pin(".*")=1
 	recoverWhile=parameter_list_recover
 }
-private parameter_list_recover ::= !(PARENTHESIS_CLOSE)
+// Stopping at '{' keeps a missing ')' from swallowing the function body.
+private parameter_list_recover ::= !(PARENTHESIS_CLOSE | CURLY_BRACKET_OPEN)
 parameter ::= parameter_qualifier? precision? type array_size? variable_name_decl array_size?
 			  
 parameter_qualifier ::= CONST? ARG_IN | CONST | ARG_OUT | ARG_INOUT
@@ -392,7 +413,7 @@ private statement_recover ::= !(SEMICOLON | CURLY_BRACKET_OPEN | CURLY_BRACKET_C
 							  | OP_INCREMENT | OP_DECREMENT | OP_NOT | OP_BIT_INVERT | OP_ADD | OP_SUB)
 
 // Struct Declarations
-struct_declaration ::= STRUCT struct_name_decl struct_block SEMICOLON
+struct_declaration ::= STRUCT struct_name_decl <<expectNext CURLY_BRACKET_OPEN "Expected a '{'.">> struct_block <<expect SEMICOLON "Expected a ';'.">>
 {
 	pin=1
 }
@@ -416,7 +437,8 @@ private struct_member_item ::= !(CURLY_BRACKET_CLOSE | <<eof>>) struct_member
 	recoverWhile=struct_member_recover
 }
 private struct_member_recover ::= !(CURLY_BRACKET_CLOSE | precision | type)
-struct_member ::= precision? type array_size? struct_member_declarator (COMMA struct_member_declarator)* SEMICOLON
+struct_member ::= precision? type array_size? <<expectNext IDENTIFIER "Expected an identifier or '['.">> struct_member_declarator (COMMA struct_member_declarator)*
+				  <<expect SEMICOLON "Expected a ',' or ';'.">>
 {
 	pin=2
 }
@@ -434,7 +456,7 @@ control_statement ::= if_statement
 					| do_while_statement
 					| switch_statement
 					
-if_statement ::= CF_IF PARENTHESIS_OPEN expression PARENTHESIS_CLOSE statement_body else_clause?
+if_statement ::= CF_IF <<expect PARENTHESIS_OPEN "Expected a '(' after 'if'.">> expression <<expect PARENTHESIS_CLOSE "Expected a ')'.">> statement_body else_clause?
 {
 	pin=1
 }
@@ -444,7 +466,8 @@ else_clause ::= CF_ELSE (if_statement | statement_body)
 	pin=1
 }
 
-for_statement ::= CF_FOR PARENTHESIS_OPEN for_init? SEMICOLON for_condition? SEMICOLON for_iteration? PARENTHESIS_CLOSE statement_body
+for_statement ::= CF_FOR <<expect PARENTHESIS_OPEN "Expected a '(' after 'for'.">> for_init? SEMICOLON for_condition? SEMICOLON for_iteration?
+				  <<expect PARENTHESIS_CLOSE "Expected a ')'.">> statement_body
 {
 	pin=1
 }
@@ -452,17 +475,19 @@ for_init ::= CONST? precision? type local_variable_declarator_list
 for_condition ::= expression (COMMA expression)*
 for_iteration ::= expression (COMMA expression)*
 
-do_while_statement ::= CF_DO statement_body CF_WHILE PARENTHESIS_OPEN expression PARENTHESIS_CLOSE SEMICOLON
+do_while_statement ::= CF_DO statement_body <<expect CF_WHILE "Expected a 'while' after 'do'.">> <<expect PARENTHESIS_OPEN "Expected a '(' after 'while'.">> expression
+					   <<expect PARENTHESIS_CLOSE "Expected a ')'.">> <<expect SEMICOLON "Expected a ';'.">>
 {
 	pin=1
 }
 
-while_statement ::= CF_WHILE PARENTHESIS_OPEN expression PARENTHESIS_CLOSE statement_body
+while_statement ::= CF_WHILE <<expect PARENTHESIS_OPEN "Expected a '(' after 'while'.">> expression <<expect PARENTHESIS_CLOSE "Expected a ')'.">> statement_body
 {
 	pin=1
 }
 
-switch_statement ::= CF_SWITCH PARENTHESIS_OPEN expression PARENTHESIS_CLOSE switch_block
+switch_statement ::= CF_SWITCH <<expect PARENTHESIS_OPEN "Expected a '(' after 'switch'.">> expression <<expect PARENTHESIS_CLOSE "Expected a ')'.">>
+					 <<expectNext CURLY_BRACKET_OPEN "Expected a '{' after 'switch'.">> switch_block
 {
 	pin=1
 }
@@ -475,18 +500,18 @@ switch_body ::= case_clause*
 	recoverWhile=switch_body_recover
 }
 private switch_body_recover ::= !(CURLY_BRACKET_CLOSE)
-case_clause ::= CF_CASE expression COLON case_body | CF_DEFAULT COLON case_body
+case_clause ::= CF_CASE expression <<expect COLON "Expected a ':'.">> case_body | CF_DEFAULT <<expect COLON "Expected a ':'.">> case_body
 {
-	pin=1
+	pin(".*")=1
 }
 case_body ::= statement_item*
 
-return_statement ::= CF_RETURN expression? SEMICOLON
+return_statement ::= CF_RETURN expression? <<expect SEMICOLON "Expected a ';' after 'return'.">>
 {
 	pin=1
 }
 
-simple_statement ::= (CF_BREAK | CF_CONTINUE | CF_DISCARD) SEMICOLON
+simple_statement ::= (CF_BREAK | CF_CONTINUE | CF_DISCARD) <<expect SEMICOLON "Expected a ';' after '%s'.">>
 {
 	pin=1
 }
@@ -506,7 +531,7 @@ statement ::= control_statement
 // Expressions
 function_call_statement ::= function_call SEMICOLON
 // A statement starting with '{' is a block, as in Godot.
-expression_statement ::= !CURLY_BRACKET_OPEN expression SEMICOLON
+expression_statement ::= !CURLY_BRACKET_OPEN expression <<expect SEMICOLON "Expected a ';'.">>
 {
 	pin=2
 }
@@ -533,7 +558,7 @@ primary ::= literal
 		  | PARENTHESIS_OPEN expression PARENTHESIS_CLOSE
 		  | initializer_list
 
-function_call ::= (function_name_ref | type) array_size? PARENTHESIS_OPEN argument_list PARENTHESIS_CLOSE
+function_call ::= (function_name_ref | type) array_size? PARENTHESIS_OPEN argument_list <<expect PARENTHESIS_CLOSE "Expected ',' or ')' after argument.">>
 {
 	pin(".*")="PARENTHESIS_OPEN"
 }

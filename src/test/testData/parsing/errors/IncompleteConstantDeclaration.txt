@@ -7,6 +7,6 @@ GDShader File
         GdsTypeImpl(TYPE)
           GdsPrimitiveTypeImpl(PRIMITIVE_TYPE)
             PsiElement(int)('int')
-        PsiErrorElement:'[' or identifier expected, got ';'
+        PsiErrorElement:Expected an identifier or '[' after type.
           <empty list>
         PsiElement(;)(';')

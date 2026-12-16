@@ -25,7 +25,7 @@ GDShader File
               GdsTypeImpl(TYPE)
                 GdsStructNameRefImpl(STRUCT_NAME_REF)
                   PsiElement(identifier)('foo')
-              PsiErrorElement:'[' or identifier expected, got 'float'
+              PsiErrorElement:Expected an identifier or '['.
                 <empty list>
             PsiWhiteSpace('\n\t')
             GdsStructMemberImpl(STRUCT_MEMBER)

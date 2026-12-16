@@ -5,11 +5,11 @@ GDShader File
         GdsUniformHeaderImpl(UNIFORM_HEADER)
           GdsUniformQualifierImpl(UNIFORM_QUALIFIER)
             PsiElement(global)('global')
-          PsiErrorElement:uniform expected, got 'foo'
+          PsiErrorElement:Expected a 'uniform' after 'global'.
             <empty list>
         PsiWhiteSpace(' ')
         GdsTypeImpl(TYPE)
           GdsStructNameRefImpl(STRUCT_NAME_REF)
             PsiElement(identifier)('foo')
-        PsiErrorElement:'[' or identifier expected
+        PsiErrorElement:Expected an identifier or '['.
           <empty list>

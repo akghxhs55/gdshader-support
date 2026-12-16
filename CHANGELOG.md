@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## Unreleased
+- Improved error messages
+
 ## 1.3.2 (2026-12-11)
 - Updated to Godot 4.8
 - Fixed macro line breaking

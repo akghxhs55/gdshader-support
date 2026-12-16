@@ -65,7 +65,7 @@ GDShader File
                     GdsLocalVariableDeclaratorImpl(LOCAL_VARIABLE_DECLARATOR)
                       GdsVariableNameDeclImpl(VARIABLE_NAME_DECL)
                         PsiElement(identifier)('b')
-                  PsiErrorElement:',', ';', '=' or '[' expected, got 'float'
+                  PsiErrorElement:Expected a ',' or ';'.
                     <empty list>
             PsiWhiteSpace('\n\t')
             GdsStatementBodyImpl(STATEMENT_BODY)

@@ -161,7 +161,7 @@ GDShader File
                                                                                               GdsLiteralImpl(LITERAL)
                                                                                                 PsiElement(float constant)('2.0')
                                                             PsiElement(,)(',')
-                                                            PsiErrorElement:<initializer> expected, got ')'
+                                                            PsiErrorElement:<expression> expected, got ')'
                                                               <empty list>
                                                           PsiElement())(')')
                   PsiElement(;)(';')
@@ -265,7 +265,7 @@ GDShader File
                                                                                               GdsLiteralImpl(LITERAL)
                                                                                                 PsiElement(float constant)('3.0')
                                                             PsiElement(,)(',')
-                                                            PsiErrorElement:<initializer> expected, got ')'
+                                                            PsiErrorElement:<expression> expected, got ')'
                                                               <empty list>
                                                           PsiElement())(')')
                   PsiElement(;)(';')
@@ -347,7 +347,7 @@ GDShader File
                                                                                               GdsLiteralImpl(LITERAL)
                                                                                                 PsiElement(float constant)('2.0')
                                                             PsiElement(,)(',')
-                                                            PsiErrorElement:<initializer> expected, got ')'
+                                                            PsiErrorElement:<expression> expected, got ')'
                                                               <empty list>
                                                           PsiElement())(')')
                   PsiElement(;)(';')
