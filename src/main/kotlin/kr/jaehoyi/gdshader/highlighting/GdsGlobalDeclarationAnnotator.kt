@@ -7,10 +7,16 @@ import com.intellij.psi.tree.TokenSet
 import com.intellij.psi.util.PsiTreeUtil
 import kr.jaehoyi.gdshader.completion.GdsKeywords
 import kr.jaehoyi.gdshader.model.Builtins
+import kr.jaehoyi.gdshader.model.FloatType
+import kr.jaehoyi.gdshader.model.IntType
 import kr.jaehoyi.gdshader.model.MatrixType
 import kr.jaehoyi.gdshader.model.SamplerType
 import kr.jaehoyi.gdshader.model.ShaderType
+import kr.jaehoyi.gdshader.model.UIntType
+import kr.jaehoyi.gdshader.psi.GdsConstantReducer
 import kr.jaehoyi.gdshader.psi.GdsEnumHint
+import kr.jaehoyi.gdshader.psi.GdsExpression
+import kr.jaehoyi.gdshader.psi.GdsExpressionTypeInference
 import kr.jaehoyi.gdshader.psi.GdsHint
 import kr.jaehoyi.gdshader.psi.GdsMacroInvocation
 import kr.jaehoyi.gdshader.psi.GdsRenderModeName
@@ -256,7 +262,27 @@ class GdsGlobalDeclarationAnnotator : GdsValidationAnnotator(GdsInspectionUtil.D
                 error(holder, written, message)
                 return
             }
+            if (current.rangeHint != null && !checkRangeArguments(written, current, holder)) return
         }
+    }
+
+    private fun checkRangeArguments(
+        written: GdsHint,
+        hint: GdsHint,
+        holder: AnnotationHolder,
+    ): Boolean {
+        val arguments = hint.rangeHint?.expressionList.orEmpty()
+        val index = arguments.indexOfFirst { !isNumericConstant(it) }
+        if (index < 0) return true
+        val message = if (index == 0) "Expected a valid numeric expression." else "Expected a valid numeric expression after ','."
+        error(holder, if (written === hint) arguments[index] else written, message)
+        return false
+    }
+
+    private fun isNumericConstant(expression: GdsExpression): Boolean {
+        val type = GdsExpressionTypeInference.inferType(expression) ?: return true
+        if (type !is FloatType && type !is IntType && type !is UIntType) return false
+        return GdsConstantReducer.hasConstantValue(expression) != false
     }
 
     private fun instanceIndexMessage(hint: GdsHint): String? {

@@ -76,6 +76,55 @@ object GdsConstantReducer {
             initializer.expression?.let { reduce(it) } ?: NotConstant
         }
 
+    // Mirrors which expressions keep a value for ShaderLanguage::_parse_numeric_constant_expression.
+    // Returns null when that cannot be known, or when the expression is reported for another reason.
+    fun hasConstantValue(element: PsiElement): Boolean? {
+        chainOperands(element)?.let { operands ->
+            val results = operands.map { hasConstantValue(it) }
+            return if (results.isEmpty() || null in results) null else results.all { it == true }
+        }
+        return when (element) {
+            is GdsExpression -> hasConstantValue(element.assignExpr)
+            is GdsAssignExpr ->
+                if (element.assignmentOperatorList.isEmpty()) element.conditionalExprList.firstOrNull()?.let { hasConstantValue(it) } else null
+            is GdsConditionalExpr ->
+                if (element.expressionList.isEmpty()) hasConstantValue(element.logicOrExpr) else isFolded(element)
+            is GdsUnaryExpr -> {
+                val nested = element.unaryExpr
+                when {
+                    nested == null -> if (hasIncrement(element)) null else element.postfixExpr?.let { hasConstantValue(it) }
+                    element.node.findChildByType(GdsTypes.OP_ADD) != null -> hasConstantValue(nested)
+                    else -> isFolded(element)
+                }
+            }
+            is GdsPostfixExpr -> if (element.children.size == 1 && !hasIncrement(element)) hasConstantValue(element.primary) else isFolded(element)
+            is GdsPrimary -> {
+                val ref = element.variableNameRef
+                val nested = element.expression
+                when {
+                    ref != null -> constantVariableHasValue(ref)
+                    nested != null -> hasConstantValue(nested)
+                    else -> isFolded(element)
+                }
+            }
+            else -> null
+        }
+    }
+
+    private fun isFolded(element: PsiElement): Boolean? =
+        when (reduce(element)) {
+            is Constant -> true
+            Unknown -> null
+            else -> false
+        }
+
+    private fun constantVariableHasValue(ref: GdsVariableNameRef): Boolean? {
+        val declaration = (ref.reference.resolve() as? GdsVariableNameDecl)?.parent ?: return null
+        if (declaration is GdsUniformDeclaration) return false
+        val initializer = (declaration as? GdsConstantDeclarator)?.initializer?.expression ?: return null
+        return RecursionManager.doPreventingRecursion(declaration, false) { hasConstantValue(initializer) }
+    }
+
     fun convertConstant(
         constant: Constant,
         to: DataType,

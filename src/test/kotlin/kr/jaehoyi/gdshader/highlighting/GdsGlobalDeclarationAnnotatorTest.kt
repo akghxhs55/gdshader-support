@@ -185,6 +185,44 @@ class GdsGlobalDeclarationAnnotatorTest : BasePlatformTestCase() {
         )
     }
 
+    fun `test range hint arguments`() {
+        doHighlightTest(
+            """
+            shader_type spatial;
+            const float B = 1.0;
+            const int I = 3;
+            const bool FLAG = true;
+            const vec2 V = vec2(0.0, 1.0);
+            const float S = sin(1.0);
+            uniform float u;
+            #define HIGH 2.0
+            #define RANGE(hi) hint_range(0.0, hi)
+            uniform float a1 : hint_range(0.0, 2.0 * PI);
+            uniform float a2 : hint_range(0.0, PI);
+            uniform float a3 : hint_range((0.0), (B), 0.1);
+            uniform float a4 : hint_range(-1.0, float(3));
+            uniform float a5 : hint_range(0u, B * 2.0);
+            uniform float a6 : hint_range(0.0, HIGH);
+            uniform float a7 : RANGE(1.0);
+            uniform int a8 : hint_range(0, 1 << 4);
+            uniform int a9 : hint_range(0, I);
+            uniform float b1 : hint_range(<error descr="Expected a valid numeric expression.">true</error>, 1.0);
+            uniform float b2 : hint_range(0.0, <error descr="Expected a valid numeric expression after ','.">2.0 == 1.0</error>);
+            uniform float b3 : hint_range(0.0, 1.0, <error descr="Expected a valid numeric expression after ','.">1.0 < 2.0</error>);
+            uniform float b4 : hint_range(0.0, <error descr="Expected a valid numeric expression after ','.">vec2(1.0)</error>);
+            uniform float b5 : hint_range(0.0, <error descr="Expected a valid numeric expression after ','.">FLAG</error>);
+            uniform float b6 : hint_range(<error descr="Expected a valid numeric expression.">-B</error>, B);
+            uniform float b7 : hint_range(0.0, <error descr="Expected a valid numeric expression after ','.">V.y</error>);
+            uniform float b8 : hint_range(<error descr="Expected a valid numeric expression.">sin(0.0)</error>, 1.0);
+            uniform float b9 : hint_range(0.0, <error descr="Expected a valid numeric expression after ','.">S</error>);
+            uniform float c1 : hint_range(<error descr="Expected a valid numeric expression.">u</error>, 1.0);
+            uniform float c2 : hint_range(0.0, <error descr="Expected a valid numeric expression after ','.">float(I)</error>);
+            uniform float c3 : hint_range(0.0, <error descr="Expected a valid numeric expression after ','.">true ? 1.0 : 2.0</error>);
+            uniform float c4 : <error descr="Expected a valid numeric expression after ','.">RANGE(true)</error>;
+            """,
+        )
+    }
+
     private fun doHighlightTest(code: String) {
         myFixture.configureByText("test_shader.gdshader", code.trimIndent())
         myFixture.checkHighlighting(false, false, true)

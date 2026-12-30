@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 ## Unreleased
 - Improved error messages
 - Fixed unsized array types to take their size from the initializer
+- Added `hint_range` argument check
 
 ## 1.3.2 (2026-12-11)
 - Updated to Godot 4.8
