@@ -318,6 +318,147 @@ class GdsFunctionContextAnnotatorTest : BasePlatformTestCase() {
         )
     }
 
+    fun `test varying passed to an out parameter`() {
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            void go(out vec2 o) { o = vec2(1.0); }
+            void gio(inout vec2 o) { o = vec2(1.0); }
+            void gi(vec2 o) {}
+            void helper() { go(<error descr="Varying 'v' cannot be passed for the 'out' parameter in that context.">v</error>); }
+            void fragment() { go(<error descr="Varying 'v' cannot be passed for the 'out' parameter in that context.">v</error>); gio((<error descr="Varying 'v' cannot be passed for the 'inout' parameter in that context.">v</error>)); }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            void go(out vec2 o) { o = vec2(1.0); }
+            void gio(inout vec2 o) { o = vec2(1.0); }
+            void gi(vec2 o) {}
+            void vertex() { v = vec2(1.0); go(v); gio(v); }
+            void helper() { go(<error descr="Varying 'v' cannot be passed for the 'out' parameter in that context.">v</error>); }
+            void fragment() { go(<error descr="Varying 'v' cannot be passed for the 'out' parameter in that context.">v</error>); }
+            void light() { gio(<error descr="Varying 'v' cannot be passed for the 'inout' parameter in that context.">v</error>); }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            void go(out vec2 o) { o = vec2(1.0); }
+            void gio(inout vec2 o) { o = vec2(1.0); }
+            void gi(vec2 o) {}
+            void fragment() { v = vec2(1.0); go(v); gio(v); }
+            void light() { go(<error descr="Varying 'v' cannot be passed for the 'out' parameter in that context.">v</error>); }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type canvas_item;
+            varying vec2 v;
+            void go(out vec2 o) { o = vec2(1.0); }
+            void gio(inout vec2 o) { o = vec2(1.0); }
+            void gi(vec2 o) {}
+            void fragment() { go(<error descr="Varying 'v' cannot be passed for the 'out' parameter in that context.">v</error>); }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v[2];
+            void go(out vec2 o) { o = vec2(1.0); }
+            void all_of(out vec2 o[2]) { o[0] = vec2(1.0); }
+            void fragment() { go(<error descr="Varying 'v' cannot be passed for the 'out' parameter in that context.">v</error>[0]); all_of(<error descr="Varying 'v' cannot be passed for the 'out' parameter in that context.">v</error>); }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            varying float w;
+            void over(vec2 a) {}
+            void over(out float a) { a = 1.0; }
+            void fragment() { over(v); over(<error descr="Varying 'w' cannot be passed for the 'out' parameter in that context.">w</error>); }
+            """,
+        )
+    }
+
+    fun `test varying passed to an in parameter`() {
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            void go(out vec2 o) { o = vec2(1.0); }
+            void gio(inout vec2 o) { o = vec2(1.0); }
+            void gi(vec2 o) {}
+            void fragment() { v = vec2(1.0); gi(v); }
+            void helper() { gi(<error descr="Varying 'v' cannot be passed for the 'in' parameter in that context.">v</error>); gi(v + 1.0); }
+            void light() { gi(v); }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            void go(out vec2 o) { o = vec2(1.0); }
+            void gio(inout vec2 o) { o = vec2(1.0); }
+            void gi(vec2 o) {}
+            void vertex() { v = vec2(1.0); gi(v); }
+            void helper() { gi(v); }
+            void fragment() { gi(v); }
+            """,
+        )
+    }
+
+    fun `test varying passed to a builtin out parameter`() {
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            void vertex() { v = modf(vec2(1.5), <error descr="Varyings cannot be passed for the 'out' parameter.">v</error>); }
+            void fragment() { vec2 x = modf(v, <error descr="Varyings cannot be passed for the 'out' parameter.">v</error>); x.x = modf(1.5, v.x); }
+            """,
+        )
+    }
+
+    fun `test varying argument that Godot accepts`() {
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            void one(out float o) { o = 1.0; }
+            void fragment() { one(v.x); }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            void go(out vec2 o) { o = vec2(1.0); }
+            void gio(inout vec2 o) { o = vec2(1.0); }
+            void gi(vec2 o) {}
+            #if CURRENT_RENDERER == RENDERER_MOBILE
+            void vertex() { v = vec2(1.0); }
+            #else
+            void fragment() { v = vec2(1.0); go(v); }
+            #endif
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            void go(out vec2 o) { o = vec2(1.0); }
+            void gio(inout vec2 o) { o = vec2(1.0); }
+            void gi(vec2 o) {}
+            #define ASSIGN(x) x = vec2(1.0)
+            void fragment() { ASSIGN(v); go(v); }
+            """,
+        )
+    }
+
     private fun doHighlightTest(code: String) {
         myFixture.configureByText("test_shader.gdshader", code.trimIndent())
         myFixture.checkHighlighting(false, false, true)

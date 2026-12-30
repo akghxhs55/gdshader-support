@@ -11,15 +11,20 @@ import com.intellij.psi.util.PsiModificationTracker
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.util.elementType
 import com.intellij.psi.util.parentOfType
+import kr.jaehoyi.gdshader.model.ArrayType
 import kr.jaehoyi.gdshader.model.BoolType
+import kr.jaehoyi.gdshader.model.FunctionSpec
 import kr.jaehoyi.gdshader.model.GeneratedBuiltins
+import kr.jaehoyi.gdshader.model.ParameterQualifier
 import kr.jaehoyi.gdshader.model.ShaderType
 import kr.jaehoyi.gdshader.model.VectorType
 import kr.jaehoyi.gdshader.psi.GdsAssignExpr
 import kr.jaehoyi.gdshader.psi.GdsDataTypeFactory
 import kr.jaehoyi.gdshader.psi.GdsExpression
+import kr.jaehoyi.gdshader.psi.GdsExpressionTypeInference
 import kr.jaehoyi.gdshader.psi.GdsFunctionCall
 import kr.jaehoyi.gdshader.psi.GdsFunctionDeclaration
+import kr.jaehoyi.gdshader.psi.GdsFunctionNameDecl
 import kr.jaehoyi.gdshader.psi.GdsPostfixExpr
 import kr.jaehoyi.gdshader.psi.GdsSimpleStatement
 import kr.jaehoyi.gdshader.psi.GdsStructNameDecl
@@ -29,13 +34,14 @@ import kr.jaehoyi.gdshader.psi.GdsUnaryExpr
 import kr.jaehoyi.gdshader.psi.GdsVariableNameDecl
 import kr.jaehoyi.gdshader.psi.GdsVariableNameRef
 import kr.jaehoyi.gdshader.psi.GdsVaryingDeclaration
+import kr.jaehoyi.gdshader.psi.impl.GdsLightFunction
 import kr.jaehoyi.gdshader.psi.impl.GdsMacroElement
 import kr.jaehoyi.gdshader.psi.impl.GdsPsiImplUtil
 import kr.jaehoyi.gdshader.resolve.GdsConditionalDirectives
 import kr.jaehoyi.gdshader.resolve.GdsIncludeManager
 import kr.jaehoyi.gdshader.resolve.GdsPathUtil
 
-// Mirrors ShaderLanguage::_validate_varying_assign and _validate_restricted_func in Godot 4.8. Godot parses a file once,
+// Mirrors ShaderLanguage::_validate_varying_assign, _validate_restricted_func and the varying argument checks in Godot 4.8. Godot parses a file once,
 // so whether a varying may be used depends on the assignments before it in the text, not on the order of execution.
 object GdsVaryingStages {
     private val PROBLEMS_KEY = Key.create<CachedValue<Map<GdsVariableNameRef, String>>>("GDS_VARYING_STAGE_PROBLEMS")
@@ -198,7 +204,8 @@ object GdsVaryingStages {
         ) {
             val nameRef = call.functionNameRef ?: return
             val name = nameRef.text
-            when (nameRef.reference.resolve()) {
+            val resolved = nameRef.reference.resolve()
+            when (resolved) {
                 is GdsMacroElement -> {
                     if (macrosHideVaryings) events += Event(call.textRange.startOffset) { info.firstItem = info.firstItem ?: FirstItem.Other }
                     return
@@ -215,7 +222,81 @@ object GdsVaryingStages {
                         if (callee != null) checkRestricted(callee, call, mutableSetOf())
                         checkFirstItem(info, call)
                     }
+                    when (resolved) {
+                        is GdsFunctionNameDecl -> resolved.functionSpec?.let { checkArguments(call, it, info) }
+                        is GdsLightFunction -> checkBuiltinArguments(call, resolved.functionSpec)
+                    }
                 }
+        }
+
+        private fun checkArguments(
+            call: GdsFunctionCall,
+            spec: FunctionSpec,
+            info: FunctionInfo,
+        ) {
+            val arguments = call.argumentList?.initializerList?.map { it.expression ?: return } ?: return
+            if (arguments.map { GdsExpressionTypeInference.inferType(it) } != spec.parameters.map { it.type }) return
+            for ((argument, parameter) in arguments.zip(spec.parameters)) {
+                val postfix = plainPostfix(argument) ?: continue
+                if (postfix.children.size > 1 && !isArrayElement(postfix)) continue
+                val ref = postfix.primary.variableNameRef ?: continue
+                val declaration = varyingDeclaration(ref) ?: continue
+                val stages =
+                    assignments[declaration]
+                        .orEmpty()
+                        .filterNot { GdsConditionalDirectives.areExclusive(it.ref, ref) }
+                        .map { it.stage }
+                        .ifEmpty { listOf(null) }
+                if (stages.any { canPass(parameter.qualifier, it, info.name) }) continue
+                problems.putIfAbsent(ref, "Varying '${ref.text}' cannot be passed for the '${parameter.qualifier.text}' parameter in that context.")
+            }
+        }
+
+        private fun canPass(
+            qualifier: ParameterQualifier,
+            stage: String?,
+            function: String,
+        ): Boolean =
+            if (qualifier == ParameterQualifier.OUT || qualifier == ParameterQualifier.INOUT) {
+                stage == function
+            } else {
+                stage != "fragment" || function == "fragment" || function == "light"
+            }
+
+        private fun checkBuiltinArguments(
+            call: GdsFunctionCall,
+            spec: FunctionSpec,
+        ) {
+            val arguments = call.argumentList?.initializerList ?: return
+            if (arguments.size != spec.parameters.size) return
+            for ((argument, parameter) in arguments.zip(spec.parameters)) {
+                if (parameter.qualifier != ParameterQualifier.OUT) continue
+                val postfix = argument.expression?.let { plainPostfix(it) } ?: continue
+                if (postfix.children.size > 1) continue
+                val ref = postfix.primary.variableNameRef ?: continue
+                if (varyingDeclaration(ref) == null) continue
+                problems.putIfAbsent(ref, "Varyings cannot be passed for the 'out' parameter.")
+            }
+        }
+
+        private fun varyingDeclaration(ref: GdsVariableNameRef): GdsVaryingDeclaration? {
+            if (ref.text !in varyings || ref.text in hidden) return null
+            return (ref.reference.resolve() as? GdsVariableNameDecl)?.parent as? GdsVaryingDeclaration
+        }
+
+        private fun plainPostfix(expression: GdsExpression): GdsPostfixExpr? {
+            var current: PsiElement = expression
+            while (current !is GdsPostfixExpr) {
+                current = current.children.singleOrNull()?.takeIf { it.textRange == expression.textRange } ?: return null
+            }
+            if (hasIncrement(current)) return null
+            val inner = current.primary.expression ?: return current
+            return if (current.children.size == 1) plainPostfix(inner) else null
+        }
+
+        private fun isArrayElement(postfix: GdsPostfixExpr): Boolean {
+            val index = postfix.children.getOrNull(1) as? GdsExpression ?: return false
+            return postfix.children.size == 2 && GdsExpressionTypeInference.inferTypeBefore(postfix, index) is ArrayType
         }
 
         private fun assign(
