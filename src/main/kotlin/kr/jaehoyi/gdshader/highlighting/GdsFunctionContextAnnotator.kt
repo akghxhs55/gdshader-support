@@ -20,7 +20,6 @@ import kr.jaehoyi.gdshader.model.SamplerType
 import kr.jaehoyi.gdshader.model.ShaderType
 import kr.jaehoyi.gdshader.model.UIntType
 import kr.jaehoyi.gdshader.model.VectorType
-import kr.jaehoyi.gdshader.psi.GdsAssignExpr
 import kr.jaehoyi.gdshader.psi.GdsConstantEvaluator
 import kr.jaehoyi.gdshader.psi.GdsConstantReducer
 import kr.jaehoyi.gdshader.psi.GdsDataTypeFactory
@@ -28,7 +27,6 @@ import kr.jaehoyi.gdshader.psi.GdsExpressionTypeInference
 import kr.jaehoyi.gdshader.psi.GdsFunctionCall
 import kr.jaehoyi.gdshader.psi.GdsFunctionDeclaration
 import kr.jaehoyi.gdshader.psi.GdsFunctionNameDecl
-import kr.jaehoyi.gdshader.psi.GdsPostfixExpr
 import kr.jaehoyi.gdshader.psi.GdsSimpleStatement
 import kr.jaehoyi.gdshader.psi.GdsTypes
 import kr.jaehoyi.gdshader.psi.GdsVariableNameDecl
@@ -53,7 +51,10 @@ class GdsFunctionContextAnnotator : GdsValidationAnnotator(GdsInspectionUtil.STA
                 checkTextureGather(element, holder)
             }
             is GdsVaryingDeclaration -> checkVaryingDeclaration(element, holder)
-            is GdsVariableNameRef -> checkVaryingAssignment(element, holder)
+            is GdsVariableNameRef -> {
+                val problem = GdsVaryingStages.problemAt(element)
+                if (problem != null) error(holder, element, problem) else checkVaryingAssignment(element, holder)
+            }
         }
     }
 
@@ -219,7 +220,7 @@ class GdsFunctionContextAnnotator : GdsValidationAnnotator(GdsInspectionUtil.STA
         ref: GdsVariableNameRef,
         holder: AnnotationHolder,
     ) {
-        if (!isAssignmentTarget(ref)) return
+        if (!GdsVaryingStages.isAssignmentTarget(ref)) return
         val declaration = (ref.reference.resolve() as? GdsVariableNameDecl)?.parent as? GdsVaryingDeclaration ?: return
         if (declaration.parentOfType<GdsFunctionDeclaration>() != null) return
         val function = ref.parentOfType<GdsFunctionDeclaration>() ?: return
@@ -237,20 +238,11 @@ class GdsFunctionContextAnnotator : GdsValidationAnnotator(GdsInspectionUtil.STA
         }
     }
 
-    private fun isAssignmentTarget(ref: GdsVariableNameRef): Boolean {
-        val postfix = ref.parentOfType<GdsPostfixExpr>() ?: return false
-        if (postfix.primary.variableNameRef != ref) return false
-        if (postfix.functionCallList.isNotEmpty()) return false
-        val assign = PsiTreeUtil.getParentOfType(postfix, GdsAssignExpr::class.java) ?: return false
-        val target = assign.conditionalExprList.firstOrNull() ?: return false
-        return assign.assignmentOperatorList.isNotEmpty() && target.textRange == postfix.textRange
-    }
-
     private fun firstAssignment(declaration: GdsVaryingDeclaration): GdsVariableNameRef? {
         val nameDecl = declaration.variableNameDecl ?: return null
         return PsiTreeUtil
             .findChildrenOfType(declaration.containingFile, GdsVariableNameRef::class.java)
-            .firstOrNull { it.text == nameDecl.name && isAssignmentTarget(it) && it.reference.resolve() == nameDecl }
+            .firstOrNull { it.text == nameDecl.name && GdsVaryingStages.isAssignmentTarget(it) && it.reference.resolve() == nameDecl }
     }
 
     private fun firstAssignmentContext(declaration: GdsVaryingDeclaration): FunctionContext? = firstAssignment(declaration)?.parentOfType<GdsFunctionDeclaration>()?.let { FunctionContext.fromText(it.functionNameDecl.name) }

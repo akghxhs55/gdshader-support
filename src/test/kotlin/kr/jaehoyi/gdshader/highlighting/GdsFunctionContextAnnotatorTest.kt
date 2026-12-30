@@ -102,6 +102,222 @@ class GdsFunctionContextAnnotatorTest : BasePlatformTestCase() {
         )
     }
 
+    fun `test varying used by a call in vertex before its assignment`() {
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            void vertex() { UV = sin(<error descr="'v' cannot be used within the 'vertex' processor function.">v</error>); }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            void vertex() { UV = <error descr="'v' cannot be used within the 'vertex' processor function.">v</error>; UV.x = sin(1.0); }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            void vertex() { <error descr="'v' cannot be used within the 'vertex' processor function.">v</error>.x = sin(1.0); }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v[2];
+            void vertex() { <error descr="'v' cannot be used within the 'vertex' processor function.">v</error>[0].x = 1.0; UV.x = sin(1.0); }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            void fragment() { v = vec2(1.0); }
+            void vertex() { UV = sin(<error descr="'v' cannot be used within the 'vertex' processor function.">v</error>); }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            vec2 h() { return <error descr="'v' cannot be used here, because 'h' is called by the 'vertex' processor function (which is not allowed).">v</error>; }
+            vec2 g() { return h(); }
+            void vertex() { UV = g(); }
+            """,
+        )
+    }
+
+    fun `test varying that Godot accepts in vertex`() {
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            void vertex() { UV = v; }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            float g() { return 1.0; }
+            void vertex() { UV.x = g(); UV = v; }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            void vertex() { UV = vec2(v.x, 1.0); }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            struct S { vec2 a; };
+            void vertex() { S s = S(v); UV = s.a; }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            void vertex() { v = sin(v); }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            void vertex() { v.x = 1.0; UV.x = sin(1.0); }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying float v;
+            void vertex() { v++; UV.x = sin(1.0); }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying mat3 v;
+            void vertex() { v[0] = sin(vec3(1.0)); }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 a;
+            varying vec2 b;
+            vec2 g() { return a + b; }
+            void vertex() { a = vec2(1.0); UV = sin(b) + g(); }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            vec2 g(vec2 x) { return x; }
+            vec2 g(float x) { return v; }
+            void vertex() { UV = g(vec2(1.0)); }
+            """,
+        )
+    }
+
+    fun `test varying assigned through a macro is not reported`() {
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            #define INIT v = vec2(1.0)
+            void vertex() { INIT; UV = sin(v); }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            #define SET(x) x = vec2(1.0)
+            void vertex() { SET(v); UV = sin(v); }
+            """,
+        )
+    }
+
+    fun `test varying reassigned in another stage`() {
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            void vertex() { v = vec2(1.0); }
+            void fragment() { <error descr="Varyings which assigned in 'vertex' function may not be reassigned in 'fragment' or 'light'.">v</error> = vec2(0.0); }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            void vertex() { v = vec2(1.0); }
+            void fragment() { <error descr="Varyings which assigned in 'vertex' function may not be reassigned in 'fragment' or 'light'.">v</error> *= 2.0; <error descr="Varyings which assigned in 'vertex' function may not be reassigned in 'fragment' or 'light'.">v</error>.x = 0.0; }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying float v;
+            void vertex() { v = 1.0; }
+            void fragment() { <error descr="Varyings which assigned in 'vertex' function may not be reassigned in 'fragment' or 'light'.">v</error>++; }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            void fragment() { v = vec2(1.0); }
+            void vertex() { <error descr="Varyings which assigned in 'fragment' function may not be reassigned in 'vertex' or 'light'.">v</error> = vec2(1.0); }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying vec2 v;
+            #if CURRENT_RENDERER == RENDERER_MOBILE
+            void vertex() { v = vec2(1.0); }
+            #else
+            void fragment() { v = vec2(1.0); }
+            #endif
+            """,
+        )
+    }
+
+    fun `test boolean varying read before its assignment`() {
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying bool v;
+            void fragment() { ALPHA = <error descr="Varying 'v' must be assigned in the 'fragment' function first.">v</error> ? 1.0 : 0.0; }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying bool v;
+            void vertex() { UV.x = <error descr="Varying with 'bool' data type may only be used in the 'fragment' function.">v</error> ? 1.0 : 0.0; }
+            """,
+        )
+        doHighlightTest(
+            """
+            shader_type spatial;
+            varying bool v;
+            void fragment() { v = true; ALPHA = v ? 1.0 : 0.0; }
+            """,
+        )
+    }
+
     private fun doHighlightTest(code: String) {
         myFixture.configureByText("test_shader.gdshader", code.trimIndent())
         myFixture.checkHighlighting(false, false, true)
