@@ -647,6 +647,36 @@ class GdsUnresolvedReferenceAnnotatorTest : BasePlatformTestCase() {
         )
     }
 
+    fun `test global builtin is unresolved outside functions`() {
+        doHighlightTest(
+            """
+            shader_type spatial;
+            #define NOW TIME
+            uniform float a : hint_range(0.0, <error descr="Unresolved reference 'TIME'">TIME</error>) = 0.0;
+            uniform float b : hint_range(0.0, TAU * E) = 0.0;
+            const float C = <error descr="Unresolved reference 'TIME'">TIME</error>;
+            const float D[2] = {<error descr="Unresolved reference 'EXPOSURE'">EXPOSURE</error>, PI};
+            const float F = float(OUTPUT_IS_SRGB) + CLIP_SPACE_FAR + float(IS_MULTIVIEW);
+            float now() { return TIME + NOW; }
+            void fragment() { ALPHA = TIME + now(); }
+        """,
+        )
+        doHighlightTest(
+            """
+            shader_type particles;
+            uniform float a : hint_range(0.0, <error descr="Unresolved reference 'TIME'">TIME</error>) = 0.0;
+            void process() { CUSTOM.x = TIME; }
+        """,
+        )
+        doHighlightTest(
+            """
+            shader_type sky;
+            const vec3 A = <error descr="Unresolved reference 'LIGHT0_COLOR'">LIGHT0_COLOR</error>;
+            void sky() { COLOR = LIGHT0_COLOR; }
+        """,
+        )
+    }
+
     // === Include files ===
 
     fun `test gdshaderinc files are skipped`() {

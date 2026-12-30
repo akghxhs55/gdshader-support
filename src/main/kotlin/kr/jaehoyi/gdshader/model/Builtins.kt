@@ -206,6 +206,11 @@ object Builtins {
         VARIABLE_LOOKUP_CACHE[shaderType to functionContext]?.get(name)
             ?: VARIABLE_LOOKUP_CACHE[shaderType to FunctionContext.COMMON]?.get(name)
 
+    // Outside functions, Godot only looks up the "constants" built-ins of a shader type, not the "global" ones such as TIME.
+    private val NON_LITERAL_CONSTANTS = setOf("OUTPUT_IS_SRGB", "CLIP_SPACE_FAR", "IS_MULTIVIEW")
+
+    fun isAvailableOutsideFunctions(spec: VariableSpec): Boolean = spec is ConstantSpec || spec.name in NON_LITERAL_CONSTANTS
+
     fun getProcessingFunctions(shaderType: ShaderType?): List<FunctionContext> =
         if (shaderType != null) {
             PROCESSING_FUNCTIONS[shaderType].orEmpty()

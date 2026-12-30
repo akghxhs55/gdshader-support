@@ -162,12 +162,17 @@ object GdsResolver {
         processor: (element: GdsVariable) -> Boolean,
     ): Boolean {
         val shaderType = GdsPsiImplUtil.getShaderType(element)
-        val functionContext = GdsPsiImplUtil.getFunctionContext(element) ?: FunctionContext.COMMON
+        val functionContext = GdsPsiImplUtil.getFunctionContext(element)
 
         val project = element.project
         val manager = PsiManager.getInstance(project)
 
-        val specs = Builtins.getVariables(shaderType, functionContext, element.text)
+        // A file without a shader type may be included inside a function.
+        val isGlobalScope = shaderType != null && functionContext == null
+        val specs =
+            Builtins
+                .getVariables(shaderType, functionContext ?: FunctionContext.COMMON, element.text)
+                .filter { !isGlobalScope || Builtins.isAvailableOutsideFunctions(it) }
         if (specs.isNotEmpty()) {
             val isTypeAmbiguous = specs.distinctBy { it.type }.size > 1
             val isAssignable = specs.any { it.isWritableBuiltin }

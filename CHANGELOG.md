@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 - Added `hint_range` argument check
 - Added varying stage check
 - Added varying argument check
+- Fixed built-ins such as `TIME` being accepted outside functions
 
 ## 1.3.2 (2026-12-11)
 - Updated to Godot 4.8
