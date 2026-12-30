@@ -1,9 +1,12 @@
 package kr.jaehoyi.gdshader.psi
 
+import com.intellij.openapi.util.RecursionManager
 import com.intellij.psi.PsiElement
+import com.intellij.psi.SyntaxTraverser
 import com.intellij.psi.util.PsiTreeUtil
 import kr.jaehoyi.gdshader.model.*
 import kr.jaehoyi.gdshader.psi.impl.GdsMacroElement
+import kr.jaehoyi.gdshader.resolve.GdsConditionalDirectives
 import kr.jaehoyi.gdshader.resolve.GdsResolver
 
 object GdsDataTypeFactory {
@@ -20,7 +23,8 @@ object GdsDataTypeFactory {
         val typeNode = declaration.type ?: return null
         val baseType = getBaseType(declaration.precision?.text, typeNode) ?: return null
 
-        return withArraySize(baseType, declarator.arraySize ?: declaration.arraySize)
+        val sizeSource = if (declarator.arraySize != null) declarator else declaration.constantDeclaratorList?.constantDeclaratorList?.firstOrNull()
+        return withArraySize(baseType, declarator.arraySize ?: declaration.arraySize, sizeSource?.initializer)
     }
 
     fun createFromVaryingDeclaration(declaration: GdsVaryingDeclaration): DataType? {
@@ -35,14 +39,15 @@ object GdsDataTypeFactory {
 
         val baseType = getBaseType(declaration.precision?.text, declaration.type) ?: return null
 
-        return withArraySize(baseType, declarator.arraySize ?: declaration.arraySize)
+        val sizeSource = if (declarator.arraySize != null) declarator else declaration.localVariableDeclaratorList?.localVariableDeclaratorList?.firstOrNull()
+        return withArraySize(baseType, declarator.arraySize ?: declaration.arraySize, sizeSource?.initializer)
     }
 
     fun createFromForInit(declarator: GdsLocalVariableDeclarator): DataType? {
         val declaration = declarator.parent?.parent as? GdsForInit ?: return null
 
         val baseType = getBaseType(declaration.precision?.text, declaration.type) ?: return null
-        return withArraySize(baseType, declarator.arraySize)
+        return withArraySize(baseType, declarator.arraySize, declarator.initializer)
     }
 
     fun createFromParameter(parameter: GdsParameter): DataType? {
@@ -152,10 +157,30 @@ object GdsDataTypeFactory {
     private fun withArraySize(
         baseType: DataType,
         arraySize: GdsArraySize?,
+        initializer: GdsInitializer? = null,
     ): DataType =
-        if (arraySize != null) {
-            ArrayType(baseType, GdsConstantEvaluator.evaluateArraySize(arraySize))
-        } else {
-            baseType
+        when {
+            arraySize == null -> baseType
+            arraySize.expression == null && initializer != null -> ArrayType(baseType, inferInitializerSize(initializer))
+            else -> ArrayType(baseType, GdsConstantEvaluator.evaluateArraySize(arraySize))
         }
+
+    private fun inferInitializerSize(initializer: GdsInitializer): Int? {
+        initializer.initializerList?.let { return countElements(it) }
+        val expression = initializer.expression ?: return null
+        val type = RecursionManager.doPreventingRecursion(initializer, false) { GdsExpressionTypeInference.inferType(expression) }
+        return (type as? ArrayType)?.containerSize
+    }
+
+    // Returns null when the preprocessor could change the number of elements.
+    private fun countElements(list: GdsInitializerList): Int? {
+        if (PsiTreeUtil.hasErrorElements(list)) return null
+        if (SyntaxTraverser.psiTraverser(list).any { it.node.elementType in GdsConditionalDirectives.DIRECTIVES }) return null
+        val hasMacro =
+            PsiTreeUtil.findChildrenOfAnyType(list, GdsVariableNameRef::class.java, GdsFunctionNameRef::class.java).any {
+                it.reference?.resolve() is GdsMacroElement
+            }
+        if (hasMacro) return null
+        return list.expressionList.size.takeIf { it > 0 }
+    }
 }

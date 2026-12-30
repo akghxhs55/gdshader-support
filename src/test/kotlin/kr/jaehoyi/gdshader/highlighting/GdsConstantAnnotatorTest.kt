@@ -145,6 +145,33 @@ class GdsConstantAnnotatorTest : BasePlatformTestCase() {
         )
     }
 
+    fun `test unsized arrays take their size from the initializer`() {
+        doHighlightTest(
+            """
+            shader_type spatial;
+            const float A[] = {0.0, 1.0};
+            const float[] B = {0.0, 1.0};
+            #define ITEMS 1.0, 2.0
+            float f(float p[2]) { return p[0]; }
+            float[2] g() { float a[] = {0.0, 1.0}; return a; }
+            void fragment() {
+                float a[] = {0.0, 1.0};
+                float[] b = {0.0, 1.0};
+                float c[] = a;
+                float d[] = g();
+                float x = f(a) + f(b) + f(c) + f(d) + f(A) + f(B);
+                x = a[<error descr="Index [2] out of range [0..1].">2</error>] + A[<error descr="Index [2] out of range [0..1].">2</error>];
+                float e[3];
+                <error descr="Cannot assign a value of type 'float[2]' to type 'float[3]'">e = a</error>;
+                float[] h = {0.0, 1.0}, i = <error descr="Array size mismatch. Expected 2 elements (found 1).">{0.0}</error>;
+                float j[] = {ITEMS};
+                x = j[1];
+                float k[] = <error descr="Unresolved reference 'k'">k</error>;
+            }
+            """,
+        )
+    }
+
     private fun doHighlightTest(code: String) {
         myFixture.configureByText("test_shader.gdshader", code.trimIndent())
         myFixture.checkHighlighting(false, false, true)
