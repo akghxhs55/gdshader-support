@@ -208,6 +208,49 @@ class GdsSyntaxErrorMessageTest : BasePlatformTestCase() {
         )
     }
 
+    fun `test macro that stands for a whole statement`() {
+        assertHighlightedErrors(
+            """
+            shader_type spatial;
+            #define BLOCK { ALPHA = 0.5; }
+            #define SET(v) ALPHA = v;
+            #define NESTED SET(max(0.1, 0.2))
+            #define ALIAS BLOCK
+            #define EMPTY
+            void fragment() {
+                BLOCK
+                SET(0.5)
+                NESTED
+                ALIAS
+                EMPTY
+                if (UV.x > 0.5) BLOCK
+                else SET(0.1)
+                ROUGHNESS = 1.0;
+            }
+            """,
+        )
+    }
+
+    fun `test macro that still needs a semicolon`() {
+        for (statement in listOf("ASSIGN", "CALL(0.5)", "PASS(UV)", "SELF")) {
+            assertHighlightedErrors(
+                """
+                shader_type spatial;
+                #define ASSIGN ALPHA = 0.5
+                #define CALL(v) helper(v)
+                #define PASS(BLOCK) BLOCK
+                #define BLOCK { ALPHA = 0.5; }
+                #define SELF SELF
+                void helper(float v) {}
+                void fragment() {
+                    $statement
+                }
+                """,
+                "Expected a ';'.",
+            )
+        }
+    }
+
     private fun assertStatementErrors(
         body: String,
         vararg expected: String,

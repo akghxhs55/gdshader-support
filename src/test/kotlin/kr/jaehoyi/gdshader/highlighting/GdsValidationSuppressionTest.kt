@@ -155,7 +155,7 @@ class GdsValidationSuppressionTest : BasePlatformTestCase() {
         doHighlightTest(
             """
             shader_type spatial;
-            #define APPLY(x) x = 1.0;
+            #define APPLY(x) x = 1.0
             void fragment() {
                 // noinspection GdsSyntaxError
                 APPLY(ALBEDO)
@@ -170,7 +170,7 @@ class GdsValidationSuppressionTest : BasePlatformTestCase() {
         doHighlightTest(
             """
             shader_type spatial;
-            #define APPLY(x) x = 1.0;
+            #define APPLY(x) x = 1.0
             void fragment() {
                 float z = 1.0; APPLY(ALBEDO) float w = 2.0; // noinspection GdsSyntaxError
             }
