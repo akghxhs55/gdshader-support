@@ -254,6 +254,42 @@ class GdsConditionalDirectiveTest : BasePlatformTestCase() {
         doHighlightTest("shader_type spatial;\n#include \"res://defs.gdshaderinc\"\n" + code.trimIndent())
     }
 
+    fun `test defined macros keep their value after an include`() {
+        myFixture.addFileToProject("defs.gdshaderinc", "")
+        myFixture.addFileToProject("a.gdshaderinc", "uniform float x;")
+        myFixture.addFileToProject("b.gdshaderinc", "uniform float x;")
+        doHighlightTest(
+            """
+            shader_type spatial;
+            #define STEPS 4
+            #define USE_A 0
+            #define REMOVED
+            #undef REMOVED
+            #include "res://defs.gdshaderinc"
+            #ifndef STEPS
+            #define STEPS 8
+            #endif
+            #if USE_A
+            #include "res://a.gdshaderinc"
+            #elif STEPS == 4
+            #include "res://b.gdshaderinc"
+            #endif
+            #ifdef REMOVED
+            uniform float y;
+            #endif
+            #ifdef OTHER
+            uniform float <error descr="Redefinition of 'y'">y</error>;
+            #endif
+            void fragment() {
+            #if USE_A
+                ALPHA = missing();
+            #endif
+                ROUGHNESS = x;
+            }
+            """,
+        )
+    }
+
     fun `test undefined name in condition`() {
         doHighlightTest(
             """

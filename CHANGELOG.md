@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 - Added varying argument check
 - Fixed built-ins such as `TIME` being accepted outside functions
 - Fixed false missing semicolon errors after macros that expand to whole statements
+- Fixed macros defined before an `#include` being treated as unknown after it
 
 ## 1.3.2 (2026-12-11)
 - Updated to Godot 4.8

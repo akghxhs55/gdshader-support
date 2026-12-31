@@ -160,8 +160,9 @@ object GdsConditionalDirectives {
             revisions[name] = ++revision
         }
 
+        // The lexer cannot see the included file. It may define more macros, but rarely changes ones that are already defined.
         fun include() {
-            states.replaceAll { _, _ -> MacroState.Uncertain }
+            states.replaceAll { _, state -> state as? MacroState.Defined ?: MacroState.Uncertain }
             includeRevision = ++revision
         }
 
